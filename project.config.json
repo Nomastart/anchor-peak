@@ -1,0 +1,14 @@
+{
+  "description": "Anchor Peak (一钉登顶) - 极简几何山峰攀登小游戏",
+  "setting": {
+    "urlCheck": false,
+    "es6": true,
+    "enhance": true,
+    "postcss": false,
+    "minified": true
+  },
+  "compileType": "game",
+  "libVersion": "3.4.0",
+  "appid": "touristappid",
+  "projectname": "anchor-peak"
+}

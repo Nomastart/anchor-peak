@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>一钉登顶 · 浏览器试玩预览</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+    body {
+      background: #060E26;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      font-family: "PingFang SC", -apple-system, sans-serif;
+    }
+    .phone-frame {
+      width: 390px;
+      height: 844px;
+      max-height: 94vh;
+      aspect-ratio: 390 / 844;
+      border-radius: 32px;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+      border: 5px solid #163352;
+      position: relative;
+      background: #94D8B0;
+    }
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+      cursor: grab;
+    }
+    canvas:active { cursor: grabbing; }
+  </style>
+</head>
+<body>
+  <div class="phone-frame" id="frame">
+    <canvas id="gameCanvas"></canvas>
+  </div>
+
+  <script>
+    // Lightweight WeChat Mini Game API shim for instant browser preview
+    const canvas = document.getElementById('gameCanvas');
+    const frame = document.getElementById('frame');
+    const listeners = { start: [], move: [], end: [], cancel: [] };
+
+    function toEvent(e) {
+      const rect = canvas.getBoundingClientRect();
+      const src = e.touches ? (e.touches[0] || e.changedTouches[0]) : e;
+      const t = {
+        identifier: src.identifier || 0,
+        clientX: src.clientX - rect.left,
+        clientY: src.clientY - rect.top
+      };
+      return { touches: [t], changedTouches: [t] };
+    }
+
+    let mouseDown = false;
+    canvas.addEventListener('mousedown', (e) => {
+      mouseDown = true;
+      const ev = toEvent(e);
+      listeners.start.forEach((fn) => fn(ev));
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (!mouseDown) return;
+      const ev = toEvent(e);
+      listeners.move.forEach((fn) => fn(ev));
+    });
+    window.addEventListener('mouseup', (e) => {
+      if (!mouseDown) return;
+      mouseDown = false;
+      const ev = toEvent(e);
+      listeners.end.forEach((fn) => fn(ev));
+    });
+
+    canvas.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      const ev = toEvent(e);
+      listeners.start.forEach((fn) => fn(ev));
+    }, { passive: false });
+    canvas.addEventListener('touchmove', (e) => {
+      e.preventDefault();
+      const ev = toEvent(e);
+      listeners.move.forEach((fn) => fn(ev));
+    }, { passive: false });
+    canvas.addEventListener('touchend', (e) => {
+      e.preventDefault();
+      const ev = toEvent(e);
+      listeners.end.forEach((fn) => fn(ev));
+    }, { passive: false });
+
+    window.wx = {
+      createCanvas: () => canvas,
+      createImage: () => new Image(),
+      getSystemInfoSync: () => ({
+        windowWidth: frame.clientWidth,
+        windowHeight: frame.clientHeight,
+        pixelRatio: window.devicePixelRatio || 2
+      }),
+      onTouchStart: (fn) => listeners.start.push(fn),
+      onTouchMove: (fn) => listeners.move.push(fn),
+      onTouchEnd: (fn) => listeners.end.push(fn),
+      onTouchCancel: (fn) => listeners.cancel.push(fn),
+      getStorageSync: (k) => { try { return localStorage.getItem(k); } catch (e) { return ''; } },
+      setStorageSync: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} }
+    };
+  </script>
+  <script src="js/levels.js"></script>
+  <script src="js/engine.js"></script>
+  <script>
+    new window.ClimbingGame(canvas, window.LEVELS, window.ROPE_TIERS, window.CAMP_UPGRADES, window.ATLAS_PEAKS);
+  </script>
+</body>
+</html>
