@@ -9,7 +9,7 @@
 const LOGICAL_W = 390;
 const SWEEP_MAX_ANGLE = 1.28;
 const ROPE_SHOOT_SPEED = 1180;
-const CRACK_LIMIT = 2.9;
+const CRACK_LIMIT = 4.0; // generous 4.0s countdown once a rock starts crumbling!
 
 const STRINGS = {
   zh: {
@@ -276,6 +276,7 @@ class ClimbingGame {
       movePhase: i * 1.3,
       crackTimer: 0,
       cracking: false,
+      pitonHits: 0, // tracks how many times a piton hit this rock (for crack1 2-hit progression!)
       broken: false,
       respawnTimer: 0
     }));
@@ -629,9 +630,15 @@ class ClimbingGame {
     rp.landX = rp.x;
     rp.landY = rock.y + rock.h * 0.48;
 
-    if (rock.type === 'crack') {
+    // 3-tier cracked rock logic:
+    // - crack1: 1st hit adds 1 fissure (safe, NO countdown!); 2nd hit adds 2nd fissure (starts countdown only once stood on!)
+    // - crack2: safe while aiming timing bar; starts countdown once player lands on it!
+    // - crack3: hardest tier — starts countdown the moment piton embeds!
+    rock.pitonHits = (rock.pitonHits || 0) + 1;
+    if (rock.type === 'crack3') {
       rock.cracking = true;
       rock.crackTimer = Math.max(rock.crackTimer, 0.05);
+      this.addToast(this.t.toastCrackWarn, LOGICAL_W / 2, this.logicalH * 0.26);
     }
 
     const distRatio = Math.max(0, Math.min(1, (rp.len - 95) / 258));
@@ -828,6 +835,7 @@ class ClimbingGame {
           r.broken = false;
           r.cracking = false;
           r.crackTimer = 0;
+          r.pitonHits = 0;
         }
       } else if (r.cracking) {
         r.crackTimer += dt;
@@ -933,7 +941,7 @@ class ClimbingGame {
         this.activeRope = null;
         this.leap = null;
 
-        if (landedRock.type === 'crack') {
+        if (landedRock.type === 'crack2' || landedRock.type === 'crack3' || (landedRock.type === 'crack1' && landedRock.pitonHits >= 2)) {
           landedRock.cracking = true;
           this.addToast(this.t.toastCrackWarn, LOGICAL_W / 2, this.logicalH * 0.28);
         }
@@ -1555,18 +1563,44 @@ class ClimbingGame {
     ctx.closePath();
     ctx.fill();
 
-    if (r.type === 'crack') {
+    if (r.type === 'crack1' || r.type === 'crack2' || r.type === 'crack3') {
+      // Visual fissure count matches exact fragility tier!
+      // crack1: 1st hit -> 1 crack (safe); 2nd hit -> 2 cracks
+      // crack2: always 2 cracks (ticks on landing)
+      // crack3: 3 glowing crimson cracks (ticks immediately on piton hit!)
+      const fissureCount = r.type === 'crack3'
+        ? 3
+        : (r.type === 'crack2' ? 2 : (r.pitonHits >= 2 ? 2 : (r.pitonHits >= 1 ? 1 : 0)));
+
+      const isUrgent = r.cracking || r.type === 'crack3';
       const urgency = r.cracking ? 0.55 + 0.45 * Math.sin(this.time * 24) : 0.85;
-      ctx.strokeStyle = r.cracking ? pal.danger : pal.gold;
+      ctx.strokeStyle = isUrgent ? pal.danger : pal.gold;
       ctx.globalAlpha = urgency;
-      ctx.lineWidth = r.cracking ? 2.2 : 1.5;
+      ctx.lineWidth = r.cracking ? 2.2 : (r.type === 'crack3' ? 1.8 : 1.4);
+
       ctx.beginPath();
-      ctx.moveTo(x - hw * 0.25, sy - hh * 0.48);
-      ctx.lineTo(x + hw * 0.04, sy - hh * 0.02);
-      ctx.lineTo(x - hw * 0.14, sy + hh * 0.36);
-      ctx.lineTo(x + hw * 0.16, sy + hh * 0.68);
-      ctx.moveTo(x + hw * 0.04, sy - hh * 0.02);
-      ctx.lineTo(x + hw * 0.36, sy + hh * 0.18);
+      // Subtle pre-existing hairline cue even before 1st hit on crack1 so players recognize it
+      if (fissureCount === 0) {
+        ctx.globalAlpha = 0.45;
+        ctx.moveTo(x - hw * 0.12, sy - hh * 0.42);
+        ctx.lineTo(x + hw * 0.02, sy - hh * 0.05);
+      }
+      if (fissureCount >= 1) {
+        ctx.moveTo(x - hw * 0.22, sy - hh * 0.48);
+        ctx.lineTo(x + hw * 0.02, sy - hh * 0.02);
+        ctx.lineTo(x - hw * 0.12, sy + hh * 0.40);
+      }
+      if (fissureCount >= 2) {
+        ctx.moveTo(x + hw * 0.02, sy - hh * 0.02);
+        ctx.lineTo(x + hw * 0.36, sy + hh * 0.22);
+        ctx.lineTo(x + hw * 0.18, sy + hh * 0.68);
+      }
+      if (fissureCount >= 3) {
+        ctx.moveTo(x + hw * 0.26, sy - hh * 0.44);
+        ctx.lineTo(x + hw * 0.06, sy - hh * 0.02);
+        ctx.moveTo(x - hw * 0.12, sy + hh * 0.40);
+        ctx.lineTo(x - hw * 0.38, sy + hh * 0.22);
+      }
       ctx.stroke();
       ctx.globalAlpha = 1;
 

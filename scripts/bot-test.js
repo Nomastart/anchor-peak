@@ -136,8 +136,10 @@ function simulateRun(lv, skill) {
     const windowSec = greenW / barSpeed;
     // Probability that player's reaction falls inside windowSec
     let jumpProb = Math.min(0.98, windowSec / (windowSec + skill.barSigma));
-    if (next.type === 'crack' || curr.type === 'crack') {
-      jumpProb -= skill.crackPenalty;
+    if (next.type === 'crack3') {
+      jumpProb -= skill.crackPenalty * 1.1; // immediate countdown pressure
+    } else if (curr.type === 'crack2' || curr.type === 'crack3') {
+      jumpProb -= skill.crackPenalty * 0.45; // standing countdown pressure
     }
     jumpProb = Math.max(0.25, Math.min(0.98, jumpProb));
 

@@ -104,8 +104,8 @@ const MECHANIC_CARDS = {
     id: 'crack',
     title: { zh: '新障碍 · 裂缝脆岩', en: 'Hazard · Cracked Rock' },
     desc: {
-      zh: '带发光裂纹的岩块很不稳固！\n钉中或站上去后会开始震动裂开，请果断起跳！',
-      en: 'Glowing fissured rocks crumble quickly once anchored or stood on.\nDon\'t hesitate — leap off before it shatters!'
+      zh: '轻裂岩打1次不会碎；重裂岩站上去才开始倒计时；\n深红极脆岩打中即倒计时，请果断起跳！',
+      en: 'Light cracks survive 1 pin; Heavy cracks crumble once stood on;\nCrimson cracks tick the moment your piton hits!'
     },
     icon: 'crack'
   },
@@ -178,21 +178,21 @@ const LEVELS = [
   {
     id: 3, atlasId: 0, fragIdx: 2, isBoss: false, introCard: 'crack',
     waveRole: 'peak',
-    ahaMoment: '有裂纹的石头不能墨迹，钉上去要立刻果断起跳！',
+    ahaMoment: '轻裂岩打一次不会碎，但同一块打两次或重裂岩站稳后就要果断起跳！',
     name: { zh: '裂石危崖', en: 'Cracked Crags' },
     displayMeters: 380, worldHeight: 1940,
-    maxHearts: 3, startPitons: 10, sweepSpeed: 1.38, barSpeed: 1.18, palette: PAL_CH1,
+    maxHearts: 3, startPitons: 10, sweepSpeed: 1.30, barSpeed: 1.10, palette: PAL_CH1,
     updrafts: [],
     rocks: [
       { x: 0.50, y: 120, w: 120, h: 46, type: 'camp', label: { zh: '裂谷起点', en: 'Rift Base' } },
-      { x: 0.70, y: 265, w: 90, h: 46, type: 'rock' },
-      { x: 0.32, y: 415, w: 92, h: 46, type: 'crack' },
+      { x: 0.70, y: 265, w: 92, h: 46, type: 'rock' },
+      { x: 0.32, y: 415, w: 94, h: 46, type: 'crack1' },
       { x: 0.68, y: 575, w: 92, h: 46, type: 'rock' },
-      { x: 0.32, y: 730, w: 92, h: 46, type: 'crack' },
+      { x: 0.32, y: 730, w: 94, h: 46, type: 'crack1' },
       { x: 0.50, y: 890, w: 128, h: 48, type: 'camp', label: { zh: '半山营地', en: 'Mid Camp' } },
-      { x: 0.74, y: 1055, w: 92, h: 46, type: 'crack' },
+      { x: 0.74, y: 1055, w: 94, h: 46, type: 'crack1' },
       { x: 0.28, y: 1265, w: 92, h: 46, type: 'rock' },
-      { x: 0.70, y: 1445, w: 92, h: 46, type: 'crack' },
+      { x: 0.70, y: 1445, w: 94, h: 46, type: 'crack2' },
       { x: 0.34, y: 1615, w: 92, h: 46, type: 'rock' },
       { x: 0.50, y: 1785, w: 140, h: 52, type: 'summit', label: { zh: '碎石尖顶', en: 'Shatter Spire' } }
     ]
@@ -225,20 +225,20 @@ const LEVELS = [
     ahaMoment: '在半山营地选「加粗绳索」后，后半段长绳冲顶稳多了！',
     name: { zh: '巅峰 · 珠穆朗玛', en: 'BOSS · Mt. Everest' },
     displayMeters: 8848, worldHeight: 2560,
-    maxHearts: 3, startPitons: 12, sweepSpeed: 1.46, barSpeed: 1.26, palette: PAL_CH1,
+    maxHearts: 3, startPitons: 12, sweepSpeed: 1.38, barSpeed: 1.18, palette: PAL_CH1,
     updrafts: [],
     rocks: [
       { x: 0.50, y: 120, w: 124, h: 46, type: 'camp', label: { zh: '珠峰大本营', en: 'Base Camp' } },
-      { x: 0.28, y: 275, w: 90, h: 46, type: 'rock' },
-      { x: 0.68, y: 435, w: 90, h: 46, type: 'crack' },
-      { x: 0.50, y: 610, w: 90, h: 44, type: 'moving', moveAmp: 80, moveSpeed: 1.35 },
+      { x: 0.28, y: 275, w: 92, h: 46, type: 'rock' },
+      { x: 0.68, y: 435, w: 92, h: 46, type: 'crack1' },
+      { x: 0.50, y: 610, w: 90, h: 44, type: 'moving', moveAmp: 80, moveSpeed: 1.30 },
       { x: 0.28, y: 780, w: 68, h: 38, type: 'small' },
       { x: 0.50, y: 950, w: 128, h: 48, type: 'camp', label: { zh: '一号营地', en: 'Camp I' } },
-      { x: 0.74, y: 1125, w: 90, h: 46, type: 'crack' },
+      { x: 0.74, y: 1125, w: 92, h: 46, type: 'crack2' },
       { x: 0.28, y: 1365, w: 92, h: 46, type: 'rock' },
-      { x: 0.50, y: 1550, w: 88, h: 44, type: 'moving', moveAmp: 86, moveSpeed: 1.50 },
+      { x: 0.50, y: 1550, w: 88, h: 44, type: 'moving', moveAmp: 86, moveSpeed: 1.42 },
       { x: 0.50, y: 1735, w: 128, h: 48, type: 'camp', label: { zh: '冲顶营地', en: 'Summit Camp' } },
-      { x: 0.26, y: 1920, w: 88, h: 44, type: 'crack' },
+      { x: 0.26, y: 1920, w: 90, h: 44, type: 'crack2' },
       { x: 0.72, y: 2155, w: 90, h: 46, type: 'rock' },
       { x: 0.50, y: 2390, w: 150, h: 56, type: 'summit', label: { zh: '珠穆朗玛之巅', en: 'Everest Summit' } }
     ]
@@ -271,23 +271,23 @@ const LEVELS = [
   {
     id: 7, atlasId: 1, fragIdx: 1, isBoss: false, introCard: null,
     waveRole: 'peak',
-    ahaMoment: '先借热气流稳过第一段，再一鼓作气冲过裂缝岩！',
+    ahaMoment: '先借热气流稳过第一段，再一鼓作气冲过重裂岩！',
     name: { zh: '灼热裂谷', en: 'Scorched Rift' },
     displayMeters: 420, worldHeight: 2060,
-    maxHearts: 3, startPitons: 10, sweepSpeed: 1.44, barSpeed: 1.24, palette: PAL_CH2,
+    maxHearts: 3, startPitons: 10, sweepSpeed: 1.36, barSpeed: 1.18, palette: PAL_CH2,
     updrafts: [
       { yMin: 1200, yMax: 1620 }
     ],
     rocks: [
       { x: 0.50, y: 120, w: 120, h: 46, type: 'camp', label: { zh: '裂谷营地', en: 'Rift Camp' } },
-      { x: 0.28, y: 270, w: 90, h: 44, type: 'crack' },
-      { x: 0.72, y: 435, w: 90, h: 44, type: 'crack' },
-      { x: 0.50, y: 610, w: 88, h: 44, type: 'moving', moveAmp: 82, moveSpeed: 1.40 },
+      { x: 0.28, y: 270, w: 92, h: 44, type: 'crack1' },
+      { x: 0.72, y: 435, w: 92, h: 44, type: 'crack2' },
+      { x: 0.50, y: 610, w: 88, h: 44, type: 'moving', moveAmp: 82, moveSpeed: 1.35 },
       { x: 0.28, y: 785, w: 68, h: 38, type: 'small' },
       { x: 0.50, y: 960, w: 128, h: 48, type: 'camp', label: { zh: '半山营地', en: 'Mid Camp' } },
-      { x: 0.74, y: 1140, w: 90, h: 44, type: 'crack' },
+      { x: 0.74, y: 1140, w: 92, h: 44, type: 'crack2' },
       { x: 0.26, y: 1385, w: 92, h: 46, type: 'rock' },
-      { x: 0.70, y: 1605, w: 90, h: 44, type: 'crack' },
+      { x: 0.70, y: 1605, w: 92, h: 44, type: 'crack2' },
       { x: 0.50, y: 1885, w: 140, h: 52, type: 'summit', label: { zh: '熔岩断崖', en: 'Lava Ledge' } }
     ]
   },
@@ -318,24 +318,24 @@ const LEVELS = [
   {
     id: 9, atlasId: 1, fragIdx: 3, isBoss: false, introCard: null,
     waveRole: 'peak',
-    ahaMoment: '岩钉紧张时，赌一把长绳跳级省钉才是破局关键！',
+    ahaMoment: '面对深红极脆岩，打上钉子就要毫不犹豫完成起跳！',
     name: { zh: '绝命窄石', en: 'Razor Spire' },
     displayMeters: 540, worldHeight: 2260,
-    maxHearts: 3, startPitons: 9, sweepSpeed: 1.54, barSpeed: 1.32, palette: PAL_CH2,
+    maxHearts: 3, startPitons: 10, sweepSpeed: 1.46, barSpeed: 1.24, palette: PAL_CH2,
     updrafts: [
       { yMin: 1400, yMax: 1800 }
     ],
     rocks: [
       { x: 0.50, y: 120, w: 120, h: 46, type: 'camp', label: { zh: '火山山门', en: 'Crater Gate' } },
       { x: 0.72, y: 275, w: 68, h: 38, type: 'small' },
-      { x: 0.28, y: 455, w: 86, h: 44, type: 'crack' },
+      { x: 0.28, y: 455, w: 88, h: 44, type: 'crack2' },
       { x: 0.72, y: 645, w: 68, h: 38, type: 'small' },
-      { x: 0.50, y: 840, w: 86, h: 44, type: 'moving', moveAmp: 90, moveSpeed: 1.58 },
+      { x: 0.50, y: 840, w: 86, h: 44, type: 'moving', moveAmp: 90, moveSpeed: 1.50 },
       { x: 0.50, y: 1030, w: 128, h: 48, type: 'camp', label: { zh: '半山营地', en: 'Mid Camp' } },
-      { x: 0.26, y: 1225, w: 86, h: 44, type: 'crack' },
+      { x: 0.26, y: 1225, w: 88, h: 44, type: 'crack2' },
       { x: 0.74, y: 1465, w: 68, h: 38, type: 'small' },
-      { x: 0.50, y: 1680, w: 86, h: 44, type: 'moving', moveAmp: 92, moveSpeed: 1.65 },
-      { x: 0.28, y: 1895, w: 86, h: 44, type: 'crack' },
+      { x: 0.50, y: 1680, w: 86, h: 44, type: 'moving', moveAmp: 92, moveSpeed: 1.58 },
+      { x: 0.28, y: 1895, w: 88, h: 44, type: 'crack3' },
       { x: 0.50, y: 2100, w: 140, h: 52, type: 'summit', label: { zh: '赤霞前哨', en: 'Ember Outpost' } }
     ]
   },
@@ -345,24 +345,24 @@ const LEVELS = [
     ahaMoment: '合理选营地强化 + 借热气流，终于拼齐第二张完整名峰图鉴！',
     name: { zh: '巅峰 · 乞力马扎罗', en: 'BOSS · Kilimanjaro' },
     displayMeters: 5895, worldHeight: 2760,
-    maxHearts: 3, startPitons: 12, sweepSpeed: 1.62, barSpeed: 1.40, palette: PAL_CH2,
+    maxHearts: 3, startPitons: 12, sweepSpeed: 1.52, barSpeed: 1.32, palette: PAL_CH2,
     updrafts: [
       { yMin: 560, yMax: 920 },
       { yMin: 2100, yMax: 2520 }
     ],
     rocks: [
       { x: 0.50, y: 120, w: 124, h: 46, type: 'camp', label: { zh: '火山大本营', en: 'Base Camp' } },
-      { x: 0.26, y: 280, w: 86, h: 44, type: 'crack' },
-      { x: 0.50, y: 460, w: 86, h: 44, type: 'moving', moveAmp: 90, moveSpeed: 1.55 },
+      { x: 0.26, y: 280, w: 88, h: 44, type: 'crack1' },
+      { x: 0.50, y: 460, w: 86, h: 44, type: 'moving', moveAmp: 90, moveSpeed: 1.48 },
       { x: 0.74, y: 650, w: 68, h: 38, type: 'small' },
-      { x: 0.26, y: 860, w: 86, h: 44, type: 'crack' },
+      { x: 0.26, y: 860, w: 88, h: 44, type: 'crack2' },
       { x: 0.50, y: 1050, w: 128, h: 48, type: 'camp', label: { zh: '一号营地', en: 'Camp I' } },
-      { x: 0.74, y: 1255, w: 86, h: 44, type: 'crack' },
+      { x: 0.74, y: 1255, w: 88, h: 44, type: 'crack2' },
       { x: 0.26, y: 1500, w: 88, h: 46, type: 'rock' },
-      { x: 0.50, y: 1705, w: 86, h: 44, type: 'moving', moveAmp: 94, moveSpeed: 1.70 },
+      { x: 0.50, y: 1705, w: 86, h: 44, type: 'moving', moveAmp: 94, moveSpeed: 1.60 },
       { x: 0.50, y: 1900, w: 128, h: 48, type: 'camp', label: { zh: '火山口营地', en: 'Crater Camp' } },
       { x: 0.26, y: 2095, w: 68, h: 38, type: 'small' },
-      { x: 0.74, y: 2335, w: 86, h: 44, type: 'crack' },
+      { x: 0.74, y: 2335, w: 88, h: 44, type: 'crack3' },
       { x: 0.50, y: 2580, w: 152, h: 56, type: 'summit', label: { zh: '乞力马扎罗之巅', en: 'Kilimanjaro Peak' } }
     ]
   }
