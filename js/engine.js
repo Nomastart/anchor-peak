@@ -168,7 +168,7 @@ class ClimbingGame {
     this.coverImg = wx.createImage();
     this.coverLoaded = false;
     this.coverImg.onload = () => { this.coverLoaded = true; };
-    this.coverImg.src = this.lang === 'en' ? 'assets/cover_en.jpg' : 'assets/cover.jpg';
+    this.coverImg.src = 'assets/cover_title.jpg';
 
     // Preload the 4 real illustrated Mountain Atlas images!
     this.atlasImages = this.atlasPeaks.map((a) => {
