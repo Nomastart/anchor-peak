@@ -1,23 +1,150 @@
-// Core engine for "一钉登顶" — 10 Levels, 5 Mountain Atlas Cards, Dynamic Rocks & Cover-Style Climber
-// Core Loop:
-// 1) Auto-sweep 150° aim + Short/Medium/Long solid tapered tension rope -> tap to fire rope+piton.
-// 2) Timing bar jump (distance/length controls green zone width) -> tap to leap along rope.
-// 3) Rock variety: solid, small (+1 piton), crack (crumbling countdown!), moving (oscillating), camp (3-choice), summit.
-// 4) Clear stages 1-4 for Atlas fragments, clear stage 5 Boss to assemble the complete Mountain Atlas Card!
+// Core engine for "一钉登顶" / "Anchor Peak"
+// Features:
+// - WeChat-compliant pure-Chinese UI in 'zh' mode (ZERO English letters, exact registered title!)
+// - Bilingual 'en' mode (via options.lang = 'en' or preview.html?lang=en) for YouTube Playables
+// - First-time Mechanic Explanation Cards (with mini vector diagrams)
+// - Chapter 2 Volcano Rising Updrafts (widens timing green zone!)
+// - Rewarded Video Ad hook (Camp "Take All 3" & Rescue) + WeChat WeAnalysis trackEvent hook
 
 const LOGICAL_W = 390;
 const SWEEP_MAX_ANGLE = 1.28;
 const ROPE_SHOOT_SPEED = 1180;
-const CRACK_LIMIT = 2.9; // seconds before a cracked rock shatters after being hit/stood on
+const CRACK_LIMIT = 2.9;
+
+const STRINGS = {
+  zh: {
+    appTitle: '一钉登顶',
+    startBtn: '开始攀登',
+    atlasBtn: (done, total) => `◆ 山峰图鉴（已拼成 ${done}/${total}）`,
+    levelTitle: (id, name) => `第${id}关 · ${name}`,
+    fragCleared: '✓ 已获碎片',
+    fragBoss: '◆ 终极拼图碎片',
+    fragProgress: (n) => `碎片 ${n}/5`,
+    tapSelect: '点击选关',
+    selectHeader: '选择关卡（共10关 · 2座巅峰）',
+    fragCount: (n) => `碎片 ${n}/5`,
+    bossTag: '巅峰',
+    clearedTag: '已通',
+    fragTag: '碎片',
+    backHome: '返回主页',
+    atlasHeader: '世界名峰图鉴',
+    atlasSub: '每5关集齐5块碎片，拼成完整高清图鉴',
+    atlasComplete: '◆ 已拼成 · 点击赏析',
+    comingSoon: '敬请期待',
+    detailDone: '◆ 已集齐全部碎片拼成完整图鉴 · 轻点返回',
+    detailLock: (frags, bossLv) => `已收集 ${frags}/5 碎片（通关第${bossLv}关巅峰拼合）· 轻点返回`,
+    stageNum: (lv) => `第${lv}关`,
+    meterUnit: '米',
+    pitonsLabel: (n) => `岩钉 ×${n}`,
+    aimHint: '瞄准线扫到岩块时，轻点上方屏幕甩出岩钉',
+    timingPrompt: (tier, pct, boosted) => `${tier}已固定 · 完美区 ${pct}%${boosted ? '（热气流助力）' : ''} · 轻点起跳`,
+    resPerfect: '◆ 完美一跃！',
+    resGood: '稳稳落岩！',
+    resMiss: '绳索脱扣！',
+    campTitle: '半山营地 · 休息强化',
+    campSub: '已自动存档，可免费任选 1 项强化：',
+    campAllBtn: '激励助力 · 三项强化全都要',
+    campTag: '◆ 半山休息 · 三选一',
+    smallTag: '+1钉',
+    failDefault: '攀登中断',
+    failTip: '短绳更稳，长绳适合跨越极限断层',
+    rescueBtn: '激励救回 · 满血并补充5颗岩钉',
+    backCampBtn: '回到最近营地',
+    winAtlas: '◆ 完整山峰图鉴已拼成！◆',
+    winNormal: '◆ 登顶成功 ◆',
+    winSub: (id, name, frags) => `征服第${id}关 · ${name}（图鉴碎片 ${frags}/5）`,
+    nextStageBtn: (id) => `前往第${id}关`,
+    replayFirstBtn: '重新挑战第1关',
+    viewAtlasBtn: '查看山峰图鉴',
+    gotItBtn: '我知道了，开始攀登',
+    toastMissRope: '未钩中岩块，消耗 1 颗岩钉',
+    toastPerfect: (c) => `完美一跃 · 连击 ×${c}`,
+    toastSlip: '绳索脱扣！滑回原位，扣 1 滴血',
+    toastCrackBreak: '裂缝岩碎裂！岩钉脱落',
+    toastCrackFall: '裂缝岩崩塌！滑回营地并扣 1 滴血',
+    toastCrackWarn: '裂缝岩正在碎裂，快甩下一绳！',
+    toastSmallBonus: '精准落岩！奖励 +1 颗岩钉',
+    toastUpdraft: '热气流助力！完美区加宽',
+    toastUpgrade: (t) => `获得强化：${t}`,
+    toastAllUpgrades: '三项强化全部生效！冲顶吧！',
+    toastRescued: '已补充体力与 5 颗岩钉',
+    failNoPitons: '岩钉已用完',
+    failNoHearts: '体力耗尽',
+    failCrackHearts: '裂缝岩崩塌，体力耗尽'
+  },
+  en: {
+    appTitle: 'ANCHOR PEAK',
+    startBtn: 'START CLIMB',
+    atlasBtn: (done, total) => `◆ Peak Atlas (${done}/${total} Complete)`,
+    levelTitle: (id, name) => `Stage ${id} · ${name}`,
+    fragCleared: '✓ Fragment Owned',
+    fragBoss: '◆ Final Boss Fragment',
+    fragProgress: (n) => `Fragment ${n}/5`,
+    tapSelect: 'Tap to Select',
+    selectHeader: 'Select Stage (10 Stages · 2 Boss Peaks)',
+    fragCount: (n) => `Fragments ${n}/5`,
+    bossTag: 'BOSS',
+    clearedTag: 'Clear',
+    fragTag: 'Frag',
+    backHome: 'Back to Home',
+    atlasHeader: 'World Peak Atlas',
+    atlasSub: 'Collect 5 fragments per chapter to assemble each Peak Card',
+    atlasComplete: '◆ Complete · Tap to View',
+    comingSoon: 'Coming Soon',
+    detailDone: '◆ Full Peak Atlas Assembled · Tap to Return',
+    detailLock: (frags, bossLv) => `${frags}/5 Fragments (Beat Stage ${bossLv} Boss) · Tap to Return`,
+    stageNum: (lv) => `Stage ${lv}`,
+    meterUnit: 'm',
+    pitonsLabel: (n) => `Pins ×${n}`,
+    aimHint: 'Tap above when the sweep line hits a rock to fire',
+    timingPrompt: (tier, pct, boosted) => `${tier} Locked · Zone ${pct}%${boosted ? ' (Updraft!)' : ''} · Tap to Leap`,
+    resPerfect: '◆ PERFECT LEAP!',
+    resGood: 'SOLID LANDING!',
+    resMiss: 'ROPE SLIPPED!',
+    campTitle: 'Mid-Camp · Upgrade',
+    campSub: 'Checkpoint saved! Pick 1 free upgrade:',
+    campAllBtn: 'Watch Ad · Claim All 3 Upgrades',
+    campTag: '◆ Mid-Camp · 3-Pick',
+    smallTag: '+1 Pin',
+    failDefault: 'Climb Halted',
+    failTip: 'Short rope is safer; Long rope clears wide gaps',
+    rescueBtn: 'Watch Ad · Full HP + 5 Pitons',
+    backCampBtn: 'Return to Checkpoint',
+    winAtlas: '◆ FULL PEAK ATLAS ASSEMBLED! ◆',
+    winNormal: '◆ SUMMIT REACHED ◆',
+    winSub: (id, name, frags) => `Cleared Stage ${id} · ${name} (Fragment ${frags}/5)`,
+    nextStageBtn: (id) => `Next: Stage ${id}`,
+    replayFirstBtn: 'Replay Stage 1',
+    viewAtlasBtn: 'View Peak Atlas',
+    gotItBtn: 'Got It, Let\'s Climb',
+    toastMissRope: 'Missed rock! -1 Piton',
+    toastPerfect: (c) => `Perfect Leap! Combo ×${c}`,
+    toastSlip: 'Rope slipped! -1 HP',
+    toastCrackBreak: 'Cracked rock shattered! Piton lost',
+    toastCrackFall: 'Rock crumbled! Back to camp (-1 HP)',
+    toastCrackWarn: 'Cracked rock crumbling — fire fast!',
+    toastSmallBonus: 'Precision landing! +1 Piton',
+    toastUpdraft: 'Thermal Updraft! Wider Green Zone',
+    toastUpgrade: (t) => `Upgraded: ${t}`,
+    toastAllUpgrades: 'All 3 Upgrades Claimed!',
+    toastRescued: 'Full HP + 5 Pitons Restored',
+    failNoPitons: 'Out of Pitons',
+    failNoHearts: 'Out of Stamina',
+    failCrackHearts: 'Rock Crumbled · Out of Stamina'
+  }
+};
 
 class ClimbingGame {
-  constructor(canvas, levels, ropeTiers, campUpgrades, atlasPeaks) {
+  constructor(canvas, levels, ropeTiers, campUpgrades, atlasPeaks, mechanicCards, options) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
     this.levels = levels;
     this.ropeTiers = ropeTiers;
     this.campUpgrades = campUpgrades;
     this.atlasPeaks = atlasPeaks || [];
+    this.mechanicCards = mechanicCards || {};
+    this.lang = (options && options.lang === 'en') ? 'en' : 'zh';
+    this.t = STRINGS[this.lang];
 
     const sys = wx.getSystemInfoSync();
     this.dpr = Math.min(sys.pixelRatio || 2, 3);
@@ -29,13 +156,14 @@ class ClimbingGame {
     this.scale = this.screenW / LOGICAL_W;
     this.logicalH = this.screenH / this.scale;
 
-    // 'title' | 'level_select' | 'atlas' | 'atlas_detail' | 'playing' | 'camp_upgrade' | 'paused_fail' | 'victory'
+    // 'title' | 'level_select' | 'atlas' | 'atlas_detail' | 'mechanic_tip' | 'playing' | 'camp_upgrade' | 'paused_fail' | 'victory'
     this.state = 'title';
     this.currentLevelIdx = 0;
     this.atlasDetailIdx = 0;
+    this.activeTipCard = null;
 
-    // Persistent cleared level IDs (Set of 1..10)
-    this.clearedLevels = this.loadProgress();
+    this.clearedLevels = this.loadSet('cliff_climber_cleared_v1');
+    this.seenTips = this.loadSet('cliff_climber_seen_tips_v1');
 
     this.coverImg = wx.createImage();
     this.coverLoaded = false;
@@ -55,9 +183,32 @@ class ClimbingGame {
     requestAnimationFrame(this.loop);
   }
 
-  loadProgress() {
+  // Helper to resolve localized field { zh, en } or plain string
+  L(val) {
+    if (!val) return '';
+    if (typeof val === 'string') return val;
+    return val[this.lang] || val.zh || '';
+  }
+
+  // Lightweight analytics hook (connects to WeChat WeAnalysis wx.reportEvent automatically)
+  trackEvent(eventName, payload) {
     try {
-      const raw = wx.getStorageSync && wx.getStorageSync('cliff_climber_cleared_v1');
+      if (typeof wx !== 'undefined' && typeof wx.reportEvent === 'function') {
+        wx.reportEvent(eventName, payload || {});
+      }
+    } catch (e) {}
+  }
+
+  // Rewarded Video Ad adapter (plug in adUnitId once Traffic Master is enabled)
+  showRewardedAd(scene, onReward) {
+    this.trackEvent('ad_trigger', { scene, level: this.level ? this.level.id : 0 });
+    // In production WeChat Mini Game with Traffic Master enabled, replace with wx.createRewardedVideoAd(...)
+    if (onReward) onReward();
+  }
+
+  loadSet(key) {
+    try {
+      const raw = wx.getStorageSync && wx.getStorageSync(key);
       if (raw) {
         const arr = typeof raw === 'string' ? JSON.parse(raw) : raw;
         if (Array.isArray(arr)) return new Set(arr);
@@ -66,10 +217,10 @@ class ClimbingGame {
     return new Set();
   }
 
-  saveProgress() {
+  saveSet(key, setObj) {
     try {
       if (wx.setStorageSync) {
-        wx.setStorageSync('cliff_climber_cleared_v1', JSON.stringify(Array.from(this.clearedLevels)));
+        wx.setStorageSync(key, JSON.stringify(Array.from(setObj)));
       }
     } catch (e) {}
   }
@@ -90,6 +241,20 @@ class ClimbingGame {
     return n;
   }
 
+  startStage(idx) {
+    this.initLevel(idx);
+    const lv = this.level;
+    this.trackEvent('level_start', { level_id: lv.id });
+
+    // Show first-time mechanic explanation card if unseen!
+    if (lv.introCard && this.mechanicCards[lv.introCard] && !this.seenTips.has(lv.introCard)) {
+      this.activeTipCard = this.mechanicCards[lv.introCard];
+      this.state = 'mechanic_tip';
+    } else {
+      this.state = 'playing';
+    }
+  }
+
   initLevel(idx) {
     this.currentLevelIdx = idx;
     const lv = this.levels[idx];
@@ -103,7 +268,7 @@ class ClimbingGame {
       w: r.w,
       h: r.h,
       type: r.type,
-      label: r.label || '',
+      label: r.label || null,
       campUsed: i === 0,
       bonusUsed: false,
       moveAmp: r.moveAmp || 0,
@@ -134,12 +299,11 @@ class ClimbingGame {
     this.sweepAngle = -0.45;
     this.sweepDir = 1;
 
-    // phase: 'aim_sweep' | 'rope_shoot' | 'rope_retract' | 'timing_bar' | 'leaping' | 'miss_recoil'
     this.phase = 'aim_sweep';
     this.player = {
       x: startRock.x,
       y: startRock.y + startRock.h * 0.48,
-      offsetX: 0, // offset relative to currentRock.x so player rides moving rocks!
+      offsetX: 0,
       facing: 1,
       scarfPhase: 0
     };
@@ -148,7 +312,7 @@ class ClimbingGame {
     this.bar = {
       pos: 0.1, dir: 1, speed: lv.barSpeed,
       greenCenter: 0.5, greenWidth: 0.4, perfectWidth: 0.1,
-      frozen: false, result: null
+      frozen: false, result: null, updraftBoosted: false
     };
     this.leap = null;
     this.cameraY = Math.max(0, this.player.y - this.logicalH * 0.24);
@@ -156,13 +320,20 @@ class ClimbingGame {
     this.toasts = [];
   }
 
+  isInUpdraft(y) {
+    if (!this.level.updrafts) return false;
+    for (const u of this.level.updrafts) {
+      if (y >= u.yMin && y <= u.yMax) return true;
+    }
+    return false;
+  }
+
   getCurrentTier() {
     return this.ropeTiers[this.ropeTierIdx];
   }
 
-  // Solid tapered trapezoid rope widths (near hand = thinner, far end = wider)
   getDynamicRopeWidths(currentLen, tier) {
-    const ratio = Math.max(0, Math.min(1, currentLen / 358));
+    const ratio = Math.max(0, Math.min(1, currentLen / 362));
     const upgradeAdd = this.mods.ropeThickness;
     let nearW, farW;
     if (tier.id === 'short') {
@@ -230,13 +401,7 @@ class ClimbingGame {
 
       if (this.state === 'title') {
         if (this.hitRect(pt, this.uiRects.startBtn)) {
-          this.initLevel(this.currentLevelIdx);
-          this.state = 'playing';
-          const lv = this.level;
-          this.addToast(
-            lv.isBoss ? `BOSS 峰：${lv.name}！登顶可拼合完整图鉴` : `第 ${lv.id} 关 · ${lv.name}`,
-            LOGICAL_W / 2, this.logicalH * 0.22
-          );
+          this.startStage(this.currentLevelIdx);
           return;
         }
         if (this.hitRect(pt, this.uiRects.prevLvlBtn)) {
@@ -258,6 +423,16 @@ class ClimbingGame {
         return;
       }
 
+      if (this.state === 'mechanic_tip') {
+        if (this.activeTipCard) {
+          this.seenTips.add(this.activeTipCard.id);
+          this.saveSet('cliff_climber_seen_tips_v1', this.seenTips);
+        }
+        this.activeTipCard = null;
+        this.state = 'playing';
+        return;
+      }
+
       if (this.state === 'level_select') {
         if (this.hitRect(pt, this.uiRects.closeSubBtn)) {
           this.state = 'title';
@@ -265,8 +440,7 @@ class ClimbingGame {
         }
         for (let i = 0; i < this.levels.length; i++) {
           if (this.hitRect(pt, this.uiRects['grid_lvl_' + i])) {
-            this.initLevel(i);
-            this.state = 'playing';
+            this.startStage(i);
             return;
           }
         }
@@ -294,14 +468,28 @@ class ClimbingGame {
       }
 
       if (this.state === 'camp_upgrade') {
+        if (this.hitRect(pt, this.uiRects.campAllBtn)) {
+          this.showRewardedAd('camp_all_3', () => {
+            for (const upg of this.campUpgrades) {
+              upg.apply(this);
+              this.chosenUpgrades.push(this.L(upg.badge));
+            }
+            this.trackEvent('camp_pick', { level_id: this.level.id, pick: 'all_3_ad' });
+            this.state = 'playing';
+            this.phase = 'aim_sweep';
+            this.addToast(this.t.toastAllUpgrades, LOGICAL_W / 2, this.logicalH * 0.26);
+          });
+          return;
+        }
         for (let i = 0; i < this.campUpgrades.length; i++) {
           if (this.hitRect(pt, this.uiRects['upg_' + i])) {
             const upg = this.campUpgrades[i];
             upg.apply(this);
-            this.chosenUpgrades.push(upg.badge);
+            this.chosenUpgrades.push(this.L(upg.badge));
+            this.trackEvent('camp_pick', { level_id: this.level.id, pick: upg.id });
             this.state = 'playing';
             this.phase = 'aim_sweep';
-            this.addToast(`获得强化：${upg.title}`, LOGICAL_W / 2, this.logicalH * 0.26);
+            this.addToast(this.t.toastUpgrade(this.L(upg.title)), LOGICAL_W / 2, this.logicalH * 0.26);
             return;
           }
         }
@@ -311,8 +499,7 @@ class ClimbingGame {
       if (this.state === 'victory') {
         if (this.hitRect(pt, this.uiRects.nextBtn)) {
           const next = (this.currentLevelIdx + 1) % this.levels.length;
-          this.initLevel(next);
-          this.state = 'playing';
+          this.startStage(next);
           return;
         }
         if (this.hitRect(pt, this.uiRects.viewAtlasBtn)) {
@@ -329,17 +516,19 @@ class ClimbingGame {
 
       if (this.state === 'paused_fail') {
         if (this.hitRect(pt, this.uiRects.rescueBtn)) {
-          this.hearts = this.maxHearts;
-          this.pitonsLeft = Math.max(this.pitonsLeft, 5);
-          if (this.currentRock && this.currentRock.broken) {
-            this.currentRock.broken = false;
-            this.currentRock.cracking = false;
-            this.currentRock.crackTimer = 0;
-          }
-          this.phase = 'aim_sweep';
-          this.activeRope = null;
-          this.state = 'playing';
-          this.addToast('已补充体力与 5 颗岩钉', LOGICAL_W / 2, this.logicalH * 0.28);
+          this.showRewardedAd('rescue_revive', () => {
+            this.hearts = this.maxHearts;
+            this.pitonsLeft = Math.max(this.pitonsLeft, 5);
+            if (this.currentRock && this.currentRock.broken) {
+              this.currentRock.broken = false;
+              this.currentRock.cracking = false;
+              this.currentRock.crackTimer = 0;
+            }
+            this.phase = 'aim_sweep';
+            this.activeRope = null;
+            this.state = 'playing';
+            this.addToast(this.t.toastRescued, LOGICAL_W / 2, this.logicalH * 0.28);
+          });
           return;
         }
         if (this.hitRect(pt, this.uiRects.campBtn)) {
@@ -350,7 +539,6 @@ class ClimbingGame {
         return;
       }
 
-      // Playing top bar buttons
       if (this.hitRect(pt, this.uiRects.backBtn)) {
         this.state = 'title';
         return;
@@ -397,16 +585,14 @@ class ClimbingGame {
       if (r === this.currentRock || r.broken) continue;
       const nx = Math.abs(x - r.x) / (r.w * 0.58);
       const ny = Math.abs(y - r.y) / (r.h * 0.64);
-      if (nx * nx + ny * ny <= 1.0) {
-        return r;
-      }
+      if (nx * nx + ny * ny <= 1.0) return r;
     }
     return null;
   }
 
   shootRope() {
     if (this.pitonsLeft <= 0) {
-      this.triggerFail('岩钉已用完');
+      this.triggerFail(this.t.failNoPitons);
       return;
     }
     this.pitonsLeft--;
@@ -443,16 +629,21 @@ class ClimbingGame {
     rp.landX = rp.x;
     rp.landY = rock.y + rock.h * 0.48;
 
-    // If it's a cracked rock, embedding a piton starts the crack countdown!
     if (rock.type === 'crack') {
       rock.cracking = true;
       rock.crackTimer = Math.max(rock.crackTimer, 0.05);
     }
 
-    const distRatio = Math.max(0, Math.min(1, (rp.len - 95) / 255));
-    const distGreen = 0.48 - distRatio * 0.36;
-    const combinedGreen = (rp.tier.baseGreen * 0.55 + distGreen * 0.45) * this.mods.greenBonus;
-    rp.greenWidth = Math.max(0.09, Math.min(0.62, combinedGreen));
+    const distRatio = Math.max(0, Math.min(1, (rp.len - 95) / 258));
+    const distGreen = 0.50 - distRatio * 0.36;
+    const updraftBoosted = this.isInUpdraft(rock.y);
+    let combinedGreen = (rp.tier.baseGreen * 0.55 + distGreen * 0.45) * this.mods.greenBonus;
+    if (updraftBoosted) {
+      combinedGreen *= 1.24;
+      this.addToast(this.t.toastUpdraft, LOGICAL_W / 2, this.logicalH * 0.24);
+    }
+    rp.greenWidth = Math.max(0.09, Math.min(0.66, combinedGreen));
+    rp.updraftBoosted = updraftBoosted;
 
     this.spawnSparks(rp.x, rp.y, 14);
     this.startTimingBar(rp);
@@ -470,7 +661,8 @@ class ClimbingGame {
       greenWidth: rp.greenWidth,
       perfectWidth: Math.max(0.045, rp.greenWidth * 0.28),
       frozen: false,
-      result: null
+      result: null,
+      updraftBoosted: !!rp.updraftBoosted
     };
     if (this.bar.pos > 0.5) this.bar.dir = -1;
   }
@@ -498,27 +690,26 @@ class ClimbingGame {
         targetOffsetX: rp.offsetX,
         toY: rp.hitRock.y + rp.hitRock.h * 0.48,
         t: 0,
-        duration: 0.24 + (rp.len / 358) * 0.16,
+        duration: 0.24 + (rp.len / 362) * 0.16,
         isPerfect
       };
       this.spawnSparks(p.x, p.y, 6);
       if (isPerfect) {
-        this.addToast(`完美一跃 · 连击 ×${this.combo}`, LOGICAL_W / 2, this.logicalH * 0.26);
+        this.addToast(this.t.toastPerfect(this.combo), LOGICAL_W / 2, this.logicalH * 0.26);
       }
     } else {
       b.result = 'miss';
       this.combo = 0;
+      this.trackEvent('step_miss', { level_id: this.level.id, tier: rp.tier.id, rock_id: rp.hitRock.id });
       this.phase = 'miss_recoil';
       this.spawnSparks((p.x + rp.x) / 2, (p.y + rp.y) / 2, 12);
       this.leap = {
-        fromX: p.x,
-        fromY: p.y,
+        fromX: p.x, fromY: p.y,
         toX: p.x + (rp.x - p.x) * 0.26,
         toY: p.y + (rp.y - p.y) * 0.26,
-        t: 0,
-        duration: 0.40
+        t: 0, duration: 0.40
       };
-      this.addToast('绳索脱扣！滑回原位，扣 1 滴血', LOGICAL_W / 2, this.logicalH * 0.28);
+      this.addToast(this.t.toastSlip, LOGICAL_W / 2, this.logicalH * 0.28);
     }
   }
 
@@ -529,35 +720,33 @@ class ClimbingGame {
     rock.respawnTimer = 3.5;
     this.spawnRockShatter(rock.x, rock.y, 16);
 
-    // Case 1: Rope was embedded in this cracked rock while player hesitated on timing bar
     if (this.activeRope && this.activeRope.hitRock === rock && this.phase === 'timing_bar') {
       this.activeRope = null;
-      this.addToast('裂缝岩碎裂！岩钉脱落', LOGICAL_W / 2, this.logicalH * 0.28);
-      if (this.pitonsLeft <= 0) this.triggerFail('岩钉已用完');
+      this.addToast(this.t.toastCrackBreak, LOGICAL_W / 2, this.logicalH * 0.28);
+      if (this.pitonsLeft <= 0) this.triggerFail(this.t.failNoPitons);
       else this.phase = 'aim_sweep';
       return;
     }
 
-    // Case 2: Player was standing on this cracked rock too long!
     if (this.currentRock === rock && (this.phase === 'aim_sweep' || this.phase === 'rope_shoot' || this.phase === 'timing_bar')) {
       this.hearts--;
       this.activeRope = null;
       if (this.hearts <= 0) {
-        this.triggerFail('裂缝岩崩塌，体力耗尽');
+        this.triggerFail(this.t.failCrackHearts);
       } else {
-        // Safely drop back to last camp so player is never stranded in mid-air
         this.currentRock = this.lastCamp;
         this.player.offsetX = 0;
         this.player.x = this.lastCamp.x;
         this.player.y = this.lastCamp.y + this.lastCamp.h * 0.48;
         this.phase = 'aim_sweep';
-        this.addToast('裂缝岩崩塌！滑回营地并扣 1 滴血', LOGICAL_W / 2, this.logicalH * 0.28);
+        this.addToast(this.t.toastCrackFall, LOGICAL_W / 2, this.logicalH * 0.28);
       }
     }
   }
 
   triggerFail(reason) {
     this.failReason = reason;
+    this.trackEvent('level_fail', { level_id: this.level.id, reason, jumps: this.totalJumps });
     this.state = 'paused_fail';
     this.activeRope = null;
   }
@@ -597,8 +786,7 @@ class ClimbingGame {
       this.particles.push({
         x: x + (Math.random() - 0.5) * 40,
         y: y + (Math.random() - 0.5) * 18,
-        vx: Math.cos(a) * sp,
-        vy: Math.sin(a) * sp + 40,
+        vx: Math.cos(a) * sp, vy: Math.sin(a) * sp + 40,
         r: 3 + Math.random() * 4,
         life: 0.55 + Math.random() * 0.35, maxLife: 0.9,
         color: i % 2 === 0 ? pal.rockDark : pal.rockLight
@@ -630,7 +818,6 @@ class ClimbingGame {
 
     if (this.state !== 'playing') return;
 
-    // Update moving & cracked rocks
     for (const r of this.rocks) {
       if (r.type === 'moving') {
         r.x = Math.max(54, Math.min(LOGICAL_W - 54, r.baseX + Math.sin(this.time * r.moveSpeed + r.movePhase) * r.moveAmp));
@@ -653,35 +840,24 @@ class ClimbingGame {
     const p = this.player;
     p.scarfPhase += dt * (this.phase === 'leaping' ? 12 : 4);
 
-    // Keep player riding moving currentRock when grounded
     if (this.currentRock && this.phase !== 'leaping' && this.phase !== 'miss_recoil') {
       p.x = this.currentRock.x + p.offsetX;
       p.y = this.currentRock.y + this.currentRock.h * 0.48;
     }
 
-    // Keep embedded rope attached to moving target rock!
     if (this.activeRope && this.activeRope.embedded && this.activeRope.hitRock) {
       const hr = this.activeRope.hitRock;
       this.activeRope.x = hr.x + this.activeRope.offsetX;
       this.activeRope.landX = this.activeRope.x;
     }
 
-    // 1. Auto-sweep aim angle
     if (this.phase === 'aim_sweep') {
       this.sweepAngle += this.sweepDir * this.level.sweepSpeed * dt;
-      if (this.sweepAngle >= SWEEP_MAX_ANGLE) {
-        this.sweepAngle = SWEEP_MAX_ANGLE;
-        this.sweepDir = -1;
-      } else if (this.sweepAngle <= -SWEEP_MAX_ANGLE) {
-        this.sweepAngle = -SWEEP_MAX_ANGLE;
-        this.sweepDir = 1;
-      }
-      if (Math.abs(this.sweepAngle) > 0.08) {
-        p.facing = this.sweepAngle >= 0 ? 1 : -1;
-      }
+      if (this.sweepAngle >= SWEEP_MAX_ANGLE) { this.sweepAngle = SWEEP_MAX_ANGLE; this.sweepDir = -1; }
+      else if (this.sweepAngle <= -SWEEP_MAX_ANGLE) { this.sweepAngle = -SWEEP_MAX_ANGLE; this.sweepDir = 1; }
+      if (Math.abs(this.sweepAngle) > 0.08) p.facing = this.sweepAngle >= 0 ? 1 : -1;
     }
 
-    // 2. Rope shooting outward
     if (this.phase === 'rope_shoot' && this.activeRope) {
       const rp = this.activeRope;
       const subSteps = 4;
@@ -703,17 +879,16 @@ class ClimbingGame {
         this.embedRopeInRock(hit);
       } else if (rp.len >= rp.maxLen || rp.x < -10 || rp.x > LOGICAL_W + 10) {
         this.phase = 'rope_retract';
-        this.addToast('未钩中岩块，消耗 1 颗岩钉', LOGICAL_W / 2, this.logicalH * 0.28);
+        this.addToast(this.t.toastMissRope, LOGICAL_W / 2, this.logicalH * 0.28);
       }
     }
 
-    // 2b. Retract missed rope
     if (this.phase === 'rope_retract' && this.activeRope) {
       const rp = this.activeRope;
       rp.len -= ROPE_SHOOT_SPEED * 1.25 * dt;
       if (rp.len <= 10) {
         this.activeRope = null;
-        if (this.pitonsLeft <= 0) this.triggerFail('岩钉已用完');
+        if (this.pitonsLeft <= 0) this.triggerFail(this.t.failNoPitons);
         else this.phase = 'aim_sweep';
       } else {
         rp.x = rp.originX + rp.dx * rp.len;
@@ -721,11 +896,8 @@ class ClimbingGame {
       }
     }
 
-    // Rope twang & strained long-rope stress sparks
     if (this.activeRope) {
-      if (this.activeRope.twang > 0) {
-        this.activeRope.twang = Math.max(0, this.activeRope.twang - dt * 3.2);
-      }
+      if (this.activeRope.twang > 0) this.activeRope.twang = Math.max(0, this.activeRope.twang - dt * 3.2);
       if (this.activeRope.embedded && this.activeRope.tier.id === 'long' && this.mods.ropeThickness < 0.8 && Math.random() < dt * 7) {
         const frac = 0.15 + Math.random() * 0.45;
         this.particles.push({
@@ -737,14 +909,12 @@ class ClimbingGame {
       }
     }
 
-    // 3. Timing bar sweeping
     if (this.phase === 'timing_bar' && !this.bar.frozen) {
       this.bar.pos += this.bar.dir * this.bar.speed * dt;
       if (this.bar.pos >= 1) { this.bar.pos = 1; this.bar.dir = -1; }
       else if (this.bar.pos <= 0) { this.bar.pos = 0; this.bar.dir = 1; }
     }
 
-    // 4. Successful leap
     if (this.phase === 'leaping' && this.leap) {
       const lp = this.leap;
       lp.t += dt / lp.duration;
@@ -763,25 +933,24 @@ class ClimbingGame {
         this.activeRope = null;
         this.leap = null;
 
-        // Cracked rock continues ticking when stood on!
         if (landedRock.type === 'crack') {
           landedRock.cracking = true;
-          this.addToast('裂缝岩正在碎裂，快甩下一绳！', LOGICAL_W / 2, this.logicalH * 0.28);
+          this.addToast(this.t.toastCrackWarn, LOGICAL_W / 2, this.logicalH * 0.28);
         }
-        // Small precision rock bonus (+1 piton!)
         if (landedRock.type === 'small' && !landedRock.bonusUsed) {
           landedRock.bonusUsed = true;
           this.pitonsLeft += 1;
-          this.addToast('精准落岩！奖励 +1 颗岩钉', LOGICAL_W / 2, this.logicalH * 0.24);
+          this.addToast(this.t.toastSmallBonus, LOGICAL_W / 2, this.logicalH * 0.24);
         }
 
         if (landedRock.type === 'summit') {
           const atlas = this.atlasPeaks[this.level.atlasId];
           const prevCount = atlas ? this.getAtlasFragmentCount(atlas) : 0;
           this.clearedLevels.add(this.level.id);
-          this.saveProgress();
+          this.saveSet('cliff_climber_cleared_v1', this.clearedLevels);
           const newCount = atlas ? this.getAtlasFragmentCount(atlas) : 0;
           this.justCompletedAtlas = (newCount >= 5 && prevCount < 5);
+          this.trackEvent('level_win', { level_id: this.level.id, jumps: this.totalJumps });
           this.state = 'victory';
           this.spawnSparks(landedRock.x, landedRock.y + 45, 36);
         } else if (landedRock.type === 'camp' && !landedRock.campUsed) {
@@ -789,7 +958,7 @@ class ClimbingGame {
           this.lastCamp = landedRock;
           this.state = 'camp_upgrade';
         } else if (this.pitonsLeft <= 0) {
-          this.triggerFail('岩钉已用完');
+          this.triggerFail(this.t.failNoPitons);
         } else {
           this.phase = 'aim_sweep';
         }
@@ -802,7 +971,6 @@ class ClimbingGame {
       }
     }
 
-    // 5. Missed jump recoil
     if (this.phase === 'miss_recoil' && this.leap) {
       const lp = this.leap;
       lp.t += dt / lp.duration;
@@ -812,8 +980,8 @@ class ClimbingGame {
         this.hearts--;
         this.activeRope = null;
         this.leap = null;
-        if (this.hearts <= 0) this.triggerFail('体力耗尽');
-        else if (this.pitonsLeft <= 0) this.triggerFail('岩钉已用完');
+        if (this.hearts <= 0) this.triggerFail(this.t.failNoHearts);
+        else if (this.pitonsLeft <= 0) this.triggerFail(this.t.failNoPitons);
         else this.phase = 'aim_sweep';
       } else {
         const bump = Math.sin(lp.t * Math.PI);
@@ -853,6 +1021,7 @@ class ClimbingGame {
       } else if (this.phase === 'timing_bar' || this.phase === 'leaping' || this.phase === 'miss_recoil') {
         if (this.activeRope) this.renderTimingBar(ctx);
       }
+      if (this.state === 'mechanic_tip') this.renderMechanicTipModal(ctx);
       if (this.state === 'camp_upgrade') this.renderCampUpgradeModal(ctx);
       if (this.state === 'paused_fail') this.renderFailModal(ctx);
       if (this.state === 'victory') this.renderVictoryModal(ctx);
@@ -861,48 +1030,37 @@ class ClimbingGame {
     ctx.restore();
   }
 
-  // Redesigned Clean Minimalist Homepage
   renderTitle(ctx) {
-    const W = LOGICAL_W;
-    const H = this.logicalH;
+    const W = LOGICAL_W, H = this.logicalH;
 
     if (this.coverLoaded) {
       const imgRatio = this.coverImg.width / this.coverImg.height;
       const scrRatio = W / H;
       let dw = W, dh = H, dx = 0, dy = 0;
-      if (scrRatio > imgRatio) {
-        dh = W / imgRatio;
-        dy = (H - dh) * 0.45;
-      } else {
-        dw = H * imgRatio;
-        dx = (W - dw) * 0.5;
-      }
+      if (scrRatio > imgRatio) { dh = W / imgRatio; dy = (H - dh) * 0.45; }
+      else { dw = H * imgRatio; dx = (W - dw) * 0.5; }
       ctx.drawImage(this.coverImg, dx, dy, dw, dh);
     } else {
       ctx.fillStyle = '#94D8B0';
       ctx.fillRect(0, 0, W, H);
     }
 
-    // Minimalist Title in upper mint sky
-    const titleY = H * 0.14;
+    // WeChat-compliant exact registered title (NO extra spaces, NO subtitle in zh mode!)
+    const titleY = H * 0.16;
     ctx.textAlign = 'center';
     ctx.fillStyle = '#08173D';
-    ctx.font = '300 40px "PingFang SC", "Helvetica Neue", sans-serif';
-    ctx.fillText('一 钉 登 顶', W / 2, titleY);
-    ctx.fillRect(W / 2 - 20, titleY + 16, 40, 2);
+    ctx.font = this.lang === 'zh'
+      ? 'bold 42px "PingFang SC", "Hiragino Sans GB", sans-serif'
+      : '300 36px "Helvetica Neue", sans-serif';
+    ctx.fillText(this.t.appTitle, W / 2, titleY);
+    ctx.fillRect(W / 2 - 22, titleY + 18, 44, 2.2);
 
-    ctx.fillStyle = 'rgba(8, 23, 61, 0.72)';
-    ctx.font = '12.5px "PingFang SC", sans-serif';
-    ctx.fillText('世界名峰 · 极简绳索攀登', W / 2, titleY + 40);
-
-    // Sleek Stage Selector Card (bottom)
+    // Stage Selector Card
     const lv = this.levels[this.currentLevelIdx];
     const cardW = 316, cardH = 66;
-    const cardX = (W - cardW) / 2;
-    const cardY = H - 238;
+    const cardX = (W - cardW) / 2, cardY = H - 238;
     this.drawRoundRect(ctx, cardX, cardY, cardW, cardH, 14, 'rgba(8, 23, 61, 0.78)', 'rgba(234, 251, 242, 0.4)', 1.2);
 
-    // Left / Right stage arrows
     this.uiRects.prevLvlBtn = { x: cardX, y: cardY, w: 48, h: cardH };
     this.uiRects.nextLvlBtn = { x: cardX + cardW - 48, y: cardY, w: 48, h: cardH };
     this.uiRects.selectLvlBtn = { x: cardX + 48, y: cardY, w: cardW - 96, h: cardH };
@@ -915,33 +1073,110 @@ class ClimbingGame {
     const isCleared = this.clearedLevels.has(lv.id);
     ctx.fillStyle = lv.isBoss ? '#F2D06B' : '#EAFBF2';
     ctx.font = 'bold 16px "PingFang SC", sans-serif';
-    ctx.fillText(`第 ${lv.id} 关 · ${lv.name}`, W / 2, cardY + 29);
+    ctx.fillText(this.t.levelTitle(lv.id, this.L(lv.name)), W / 2, cardY + 29);
 
     ctx.fillStyle = isCleared ? '#94D8B0' : '#BCE8D4';
     ctx.font = '11.5px "PingFang SC", sans-serif';
     const atlas = this.atlasPeaks[lv.atlasId];
-    const fragStatus = isCleared ? '✓ 已获碎片' : (lv.isBoss ? '◆ 终极拼图碎片' : `碎片 ${lv.fragIdx + 1}/5`);
-    ctx.fillText(`${atlas.name.split(' · ')[0]} · ${fragStatus}（点击选关）`, W / 2, cardY + 50);
+    const fragStatus = isCleared ? this.t.fragCleared : (lv.isBoss ? this.t.fragBoss : this.t.fragProgress(lv.fragIdx + 1));
+    ctx.fillText(`${this.L(atlas.shortName)} · ${fragStatus}（${this.t.tapSelect}）`, W / 2, cardY + 50);
 
-    // Primary CTA: 开始攀登
+    // Primary CTA
     const btnW = 248, btnH = 52;
-    const btnX = (W - btnW) / 2;
-    const btnY = H - 154;
+    const btnX = (W - btnW) / 2, btnY = H - 154;
     this.uiRects.startBtn = { x: btnX, y: btnY, w: btnW, h: btnH };
     this.drawRoundRect(ctx, btnX, btnY, btnW, btnH, 14, '#08173D', '#EAFBF2', 1.8);
     ctx.fillStyle = '#EAFBF2';
-    ctx.font = '500 18px "PingFang SC", sans-serif';
-    ctx.fillText('开 始 攀 登', W / 2, btnY + 32);
+    ctx.font = 'bold 18px "PingFang SC", sans-serif';
+    ctx.fillText(this.t.startBtn, W / 2, btnY + 32);
 
-    // Secondary CTA: 山峰图鉴
+    // Secondary CTA: Peak Atlas
     const atlW = 248, atlH = 42;
-    const atlX = (W - atlW) / 2;
-    const atlY = H - 90;
+    const atlX = (W - atlW) / 2, atlY = H - 90;
     this.uiRects.atlasBtn = { x: atlX, y: atlY, w: atlW, h: atlH };
     this.drawRoundRect(ctx, atlX, atlY, atlW, atlH, 12, 'rgba(8, 23, 61, 0.56)', 'rgba(234, 251, 242, 0.45)', 1.2);
     ctx.fillStyle = '#F2D06B';
     ctx.font = '500 14px "PingFang SC", sans-serif';
-    ctx.fillText(`◆ 山峰图鉴（已拼成 ${this.getCompletedAtlasCount()} / ${this.atlasPeaks.length}）`, W / 2, atlY + 26);
+    ctx.fillText(this.t.atlasBtn(this.getCompletedAtlasCount(), this.atlasPeaks.length), W / 2, atlY + 26);
+  }
+
+  // First-time Mechanic Explanation Card with crisp mini diagram!
+  renderMechanicTipModal(ctx) {
+    const W = LOGICAL_W, H = this.logicalH;
+    const card = this.activeTipCard;
+    if (!card) return;
+    const pal = this.level.palette;
+
+    ctx.fillStyle = 'rgba(6, 16, 40, 0.72)';
+    ctx.fillRect(0, 0, W, H);
+
+    const mw = 324, mh = 292;
+    const mx = (W - mw) / 2, my = (H - mh) / 2;
+    this.drawRoundRect(ctx, mx, my, mw, mh, 18, 'rgba(8, 23, 61, 0.96)', pal.gold, 1.8);
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = pal.gold;
+    ctx.font = 'bold 19px "PingFang SC", sans-serif';
+    ctx.fillText(this.L(card.title), W / 2, my + 40);
+
+    // Mini schematic illustration box
+    const boxX = mx + 26, boxY = my + 58, boxW = mw - 52, boxH = 88;
+    this.drawRoundRect(ctx, boxX, boxY, boxW, boxH, 10, 'rgba(23, 55, 117, 0.45)', 'rgba(234, 251, 242, 0.28)', 1);
+
+    const cx = W / 2, cy = boxY + boxH / 2;
+    if (card.icon === 'basic') {
+      // Sweeping rope + green timing bar icon
+      this.drawTaperedRope(ctx, cx - 70, cy + 20, cx - 10, cy - 22, 4, 5, 0, pal.ice, 0.95, 0);
+      this.drawDiamondPiton(ctx, cx - 10, cy - 22, 6, pal.gold);
+      this.drawRoundRect(ctx, cx + 16, cy - 8, 92, 16, 8, 'rgba(234,251,242,0.2)', pal.ice, 1);
+      ctx.fillStyle = '#5EB096';
+      ctx.fillRect(cx + 42, cy - 7, 40, 14);
+      ctx.fillStyle = pal.ice;
+      ctx.fillRect(cx + 60, cy - 11, 4, 22);
+    } else if (card.icon === 'long_rope') {
+      this.drawTaperedRope(ctx, cx - 95, cy + 16, cx + 90, cy - 18, 1.4, 3.2, 1.8, '#F7C6A3', 1, 0.8);
+      this.drawDiamondPiton(ctx, cx + 90, cy - 18, 6, pal.gold);
+    } else if (card.icon === 'crack') {
+      ctx.fillStyle = pal.rockDark;
+      ctx.fillRect(cx - 38, cy - 18, 76, 36);
+      ctx.strokeStyle = pal.danger;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(cx - 12, cy - 18); ctx.lineTo(cx + 4, cy); ctx.lineTo(cx - 8, cy + 18);
+      ctx.stroke();
+    } else if (card.icon === 'moving') {
+      ctx.fillStyle = pal.rockDark;
+      ctx.fillRect(cx - 34, cy - 16, 68, 32);
+      ctx.strokeStyle = pal.ice;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(cx - 46, cy - 7); ctx.lineTo(cx - 56, cy); ctx.lineTo(cx - 46, cy + 7);
+      ctx.moveTo(cx + 46, cy - 7); ctx.lineTo(cx + 56, cy); ctx.lineTo(cx + 46, cy + 7);
+      ctx.stroke();
+    } else if (card.icon === 'updraft') {
+      ctx.strokeStyle = pal.updraft || pal.gold;
+      ctx.lineWidth = 2;
+      for (let i = -2; i <= 2; i++) {
+        ctx.beginPath();
+        ctx.moveTo(cx + i * 26, cy + 26);
+        ctx.quadraticCurveTo(cx + i * 26 + 8, cy, cx + i * 26, cy - 26);
+        ctx.stroke();
+      }
+    }
+
+    // Two-line crisp description
+    const lines = this.L(card.desc).split('\n');
+    ctx.fillStyle = pal.ice;
+    ctx.font = '13px "PingFang SC", sans-serif';
+    lines.forEach((line, idx) => {
+      ctx.fillText(line, W / 2, my + 174 + idx * 24);
+    });
+
+    // Dismiss button
+    this.drawRoundRect(ctx, mx + 36, my + mh - 62, mw - 72, 42, 12, '#5EB096', pal.ice, 1.4);
+    ctx.fillStyle = '#08173D';
+    ctx.font = 'bold 15px "PingFang SC", sans-serif';
+    ctx.fillText(this.t.gotItBtn, W / 2, my + mh - 36);
   }
 
   renderLevelSelectModal(ctx) {
@@ -955,10 +1190,9 @@ class ClimbingGame {
 
     ctx.textAlign = 'center';
     ctx.fillStyle = '#EAFBF2';
-    ctx.font = 'bold 19px "PingFang SC", sans-serif';
-    ctx.fillText('选择关卡（共 10 关 · 2 座 Boss 峰）', W / 2, my + 40);
+    ctx.font = 'bold 18px "PingFang SC", sans-serif';
+    ctx.fillText(this.t.selectHeader, W / 2, my + 40);
 
-    // 2 chapters × 5 levels
     const cols = 5, cellW = 54, cellH = 62, gapX = 9;
     const startX = mx + (mw - (cols * cellW + (cols - 1) * gapX)) / 2;
 
@@ -968,7 +1202,7 @@ class ClimbingGame {
       ctx.textAlign = 'left';
       ctx.fillStyle = ch === 0 ? '#94D8B0' : '#E8B89A';
       ctx.font = 'bold 13px "PingFang SC", sans-serif';
-      ctx.fillText(`${atlas.name}（碎片 ${this.getAtlasFragmentCount(atlas)}/5）`, startX, chY);
+      ctx.fillText(`${this.L(atlas.name)}（${this.t.fragCount(this.getAtlasFragmentCount(atlas))}）`, startX, chY);
 
       for (let k = 0; k < 5; k++) {
         const idx = ch * 5 + k;
@@ -988,35 +1222,31 @@ class ClimbingGame {
         ctx.font = 'bold 16px sans-serif';
         ctx.fillText(`${lv.id}`, rx + cellW / 2, ry + 28);
 
-        ctx.font = '10px "PingFang SC", sans-serif';
-        ctx.fillText(lv.isBoss ? 'BOSS' : (cleared ? '已通' : '碎片'), rx + cellW / 2, ry + 48);
+        ctx.font = '10.5px "PingFang SC", sans-serif';
+        ctx.fillText(lv.isBoss ? this.t.bossTag : (cleared ? this.t.clearedTag : this.t.fragTag), rx + cellW / 2, ry + 48);
       }
     }
 
-    // Close button
     this.uiRects.closeSubBtn = { x: W / 2 - 64, y: my + mh - 56, w: 128, h: 38 };
     this.drawRoundRect(ctx, W / 2 - 64, my + mh - 56, 128, 38, 10, 'rgba(234,251,242,0.14)', '#EAFBF2', 1.2);
     ctx.textAlign = 'center';
     ctx.fillStyle = '#EAFBF2';
     ctx.font = '14px "PingFang SC", sans-serif';
-    ctx.fillText('返回主页', W / 2, my + mh - 32);
+    ctx.fillText(this.t.backHome, W / 2, my + mh - 32);
   }
 
-  // Reusable Yume Scenic Mountain Painting (for both gameplay backgrounds & Atlas Cards!)
   drawScenicMountainArt(ctx, x, y, w, h, pal, cameraOffset, isBoss) {
     ctx.save();
     ctx.beginPath();
     ctx.rect(x, y, w, h);
     ctx.clip();
 
-    // Two-tone serene sky gradient
     const skyGrad = ctx.createLinearGradient(x, y, x, y + h);
     skyGrad.addColorStop(0, pal.sky);
     skyGrad.addColorStop(1, pal.sky2 || pal.sky);
     ctx.fillStyle = skyGrad;
     ctx.fillRect(x, y, w, h);
 
-    // Minimalist glowing sun/moon disc
     ctx.fillStyle = pal.sun || pal.ice;
     ctx.globalAlpha = 0.72;
     ctx.beginPath();
@@ -1024,7 +1254,6 @@ class ClimbingGame {
     ctx.fill();
     ctx.globalAlpha = 1;
 
-    // 4 stepped polygonal mountain layers with thin luminous ridgelines
     const layers = [
       { color: pal.ridge1, parallax: 0.06, base: 0.42, pts: [[0, 0.14], [0.22, -0.14], [0.46, 0.05], [0.74, -0.18], [1, 0.04]], lineAlpha: 0.62 },
       { color: pal.ridge2, parallax: 0.12, base: 0.57, pts: [[0, 0.04], [0.18, -0.10], [0.50, 0.09], [0.84, -0.13], [1, 0.06]], lineAlpha: 0.50 },
@@ -1059,7 +1288,6 @@ class ClimbingGame {
       ctx.globalAlpha = 1;
     }
 
-    // Iconic foreground monolith peak silhouette on Boss or Atlas cards
     if (isBoss) {
       ctx.fillStyle = pal.rockDark;
       ctx.globalAlpha = 0.35;
@@ -1074,7 +1302,6 @@ class ClimbingGame {
     ctx.restore();
   }
 
-  // Mountain Atlas Gallery (5 World Peaks, 5 Fragments each!)
   renderAtlasGallery(ctx) {
     const W = LOGICAL_W, H = this.logicalH;
     ctx.fillStyle = '#071430';
@@ -1083,11 +1310,11 @@ class ClimbingGame {
     ctx.textAlign = 'center';
     ctx.fillStyle = '#EAFBF2';
     ctx.font = 'bold 20px "PingFang SC", sans-serif';
-    ctx.fillText('世界名峰图鉴', W / 2, 58);
+    ctx.fillText(this.t.atlasHeader, W / 2, 58);
 
     ctx.fillStyle = '#94D8B0';
     ctx.font = '12px "PingFang SC", sans-serif';
-    ctx.fillText('每 5 关（含 Boss 峰）集齐 5 块碎片，拼成完整高清图鉴', W / 2, 82);
+    ctx.fillText(this.t.atlasSub, W / 2, 82);
 
     const cardW = 344, cardH = 112, gap = 14, startY = 104;
     for (let i = 0; i < this.atlasPeaks.length; i++) {
@@ -1099,7 +1326,6 @@ class ClimbingGame {
       const frags = this.getAtlasFragmentCount(a);
       const isComplete = frags >= 5;
 
-      // Render miniature scenic artwork inside rounded card
       ctx.save();
       ctx.beginPath();
       ctx.roundRect(cx, cy, cardW, cardH, 12);
@@ -1107,7 +1333,6 @@ class ClimbingGame {
 
       this.drawScenicMountainArt(ctx, cx, cy, cardW, cardH, a.palette, 0, true);
 
-      // 5 vertical puzzle fragment overlays! Unlocked fragments shine clearly; locked ones stay frosted
       const fragW = cardW / 5;
       for (let f = 0; f < 5; f++) {
         const hasFrag = this.clearedLevels.has(a.unlockedByLevels[f]);
@@ -1125,12 +1350,10 @@ class ClimbingGame {
         }
       }
 
-      // Bottom subtle dark strip for crisp text
       ctx.fillStyle = 'rgba(6, 14, 38, 0.68)';
       ctx.fillRect(cx, cy + cardH - 36, cardW, 36);
       ctx.restore();
 
-      // Card border
       this.drawRoundRect(
         ctx, cx, cy, cardW, cardH, 12, 'transparent',
         isComplete ? '#F2D06B' : 'rgba(234, 251, 242, 0.35)',
@@ -1140,27 +1363,25 @@ class ClimbingGame {
       ctx.textAlign = 'left';
       ctx.fillStyle = isComplete ? '#F2D06B' : '#EAFBF2';
       ctx.font = 'bold 14px "PingFang SC", sans-serif';
-      ctx.fillText(a.name, cx + 14, cy + cardH - 13);
+      ctx.fillText(this.L(a.name), cx + 14, cy + cardH - 13);
 
       ctx.textAlign = 'right';
       ctx.fillStyle = isComplete ? '#F2D06B' : (a.available ? '#94D8B0' : '#8BA4B5');
       ctx.font = 'bold 12px "PingFang SC", sans-serif';
       ctx.fillText(
-        isComplete ? '◆ 已拼成 · 点击赏析' : (a.available ? `碎片 ${frags}/5` : '敬请期待'),
+        isComplete ? this.t.atlasComplete : (a.available ? this.t.fragCount(frags) : this.t.comingSoon),
         cx + cardW - 14, cy + cardH - 13
       );
     }
 
-    // Back button at bottom
     this.uiRects.closeSubBtn = { x: W / 2 - 70, y: H - 64, w: 140, h: 40 };
     this.drawRoundRect(ctx, W / 2 - 70, H - 64, 140, 40, 12, 'rgba(234, 251, 242, 0.14)', '#EAFBF2', 1.4);
     ctx.textAlign = 'center';
     ctx.fillStyle = '#EAFBF2';
     ctx.font = '14px "PingFang SC", sans-serif';
-    ctx.fillText('返回主页', W / 2, H - 39);
+    ctx.fillText(this.t.backHome, W / 2, H - 39);
   }
 
-  // Full-Screen Scenic Atlas Card Viewer
   renderAtlasDetail(ctx) {
     const W = LOGICAL_W, H = this.logicalH;
     const a = this.atlasPeaks[this.atlasDetailIdx] || this.atlasPeaks[0];
@@ -1169,7 +1390,6 @@ class ClimbingGame {
 
     this.drawScenicMountainArt(ctx, 0, 0, W, H, a.palette, 0, true);
 
-    // Show locked fragment blinds if not yet complete
     if (!isComplete) {
       const fw = W / 5;
       for (let f = 0; f < 5; f++) {
@@ -1179,21 +1399,20 @@ class ClimbingGame {
           ctx.textAlign = 'center';
           ctx.fillStyle = 'rgba(234, 251, 242, 0.45)';
           ctx.font = '12px "PingFang SC", sans-serif';
-          ctx.fillText(`第${a.unlockedByLevels[f]}关`, f * fw + fw / 2, H * 0.5);
+          ctx.fillText(this.t.stageNum(a.unlockedByLevels[f]), f * fw + fw / 2, H * 0.5);
         }
       }
     }
 
-    // Bottom floating caption
     this.drawRoundRect(ctx, 24, H - 126, W - 48, 86, 14, 'rgba(6, 14, 38, 0.82)', isComplete ? '#F2D06B' : '#EAFBF2', 1.5);
     ctx.textAlign = 'center';
     ctx.fillStyle = isComplete ? '#F2D06B' : '#EAFBF2';
     ctx.font = 'bold 18px "PingFang SC", sans-serif';
-    ctx.fillText(a.name, W / 2, H - 90);
+    ctx.fillText(this.L(a.name), W / 2, H - 90);
     ctx.fillStyle = '#BCE8D4';
     ctx.font = '12.5px "PingFang SC", sans-serif';
     ctx.fillText(
-      isComplete ? '◆ 已集齐 5/5 碎片拼成完整图鉴 · 轻点任意处返回' : `已收集 ${frags}/5 碎片（通关第 ${a.unlockedByLevels[4]} 关 Boss 拼合）· 轻点返回`,
+      isComplete ? this.t.detailDone : this.t.detailLock(frags, a.unlockedByLevels[4]),
       W / 2, H - 60
     );
   }
@@ -1202,17 +1421,44 @@ class ClimbingGame {
     const W = LOGICAL_W, H = this.logicalH;
     const pal = this.level.palette;
 
-    // 1. Rich multi-layer Yume scenic mountain background!
     this.drawScenicMountainArt(ctx, 0, 0, W, H, pal, this.cameraY, this.level.isBoss);
 
-    // 2. Summit minimalist spire marker
+    // Chapter 2 Volcano Rising Updraft Zones!
+    if (this.level.updrafts && this.level.updrafts.length > 0) {
+      for (const u of this.level.updrafts) {
+        const yTop = this.worldToScreenY(u.yMax);
+        const yBot = this.worldToScreenY(u.yMin);
+        if (yBot < 0 || yTop > H) continue;
+        ctx.save();
+        const grad = ctx.createLinearGradient(0, yBot, 0, yTop);
+        grad.addColorStop(0, 'rgba(255, 224, 163, 0.04)');
+        grad.addColorStop(0.5, 'rgba(255, 224, 163, 0.16)');
+        grad.addColorStop(1, 'rgba(255, 224, 163, 0.04)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, yTop, W, yBot - yTop);
+
+        ctx.strokeStyle = 'rgba(255, 240, 210, 0.55)';
+        ctx.lineWidth = 1.4;
+        const zoneH = Math.max(40, yBot - yTop);
+        for (let i = 0; i < 7; i++) {
+          const sx = 34 + i * 54;
+          const phase = ((this.time * 75 + i * 47) % zoneH);
+          const sy = yBot - phase;
+          ctx.beginPath();
+          ctx.moveTo(sx, sy);
+          ctx.quadraticCurveTo(sx + 7, sy - 16, sx, sy - 34);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+    }
+
     const summit = this.rocks[this.rocks.length - 1];
     const sumY = this.worldToScreenY(summit.y);
     if (sumY > -220 && sumY < H + 200) {
       this.drawSummitMarker(ctx, summit.x, sumY - summit.h * 0.48, pal);
     }
 
-    // 3. Highlight rock intersecting auto-sweep aim
     const p = this.player;
     const py = this.worldToScreenY(p.y);
     let highlightedRock = null;
@@ -1221,7 +1467,6 @@ class ClimbingGame {
       if (hitInfo) highlightedRock = hitInfo.rock;
     }
 
-    // 4. Rocks (solid, small, crack, moving, camp, summit)
     for (const r of this.rocks) {
       if (r.broken) continue;
       const sy = this.worldToScreenY(r.y);
@@ -1229,27 +1474,22 @@ class ClimbingGame {
       this.drawYumeRock(ctx, r, sy, r === highlightedRock, pal);
     }
 
-    // 5. Placed diamond pitons trail
     for (const pt of this.placedPitons) {
       const sy = this.worldToScreenY(pt.y);
       if (sy < -40 || sy > H + 40) continue;
       this.drawDiamondPiton(ctx, pt.x, sy, 4, pal.iceMuted);
     }
 
-    // 6. Auto-sweep solid tapered rope preview
     if (this.phase === 'aim_sweep') {
       this.drawAutoSweepGuide(ctx, p.x, py - 14, pal);
     }
 
-    // 7. Active solid tapered rope
     if (this.activeRope && this.phase !== 'miss_recoil') {
       this.drawActiveRope(ctx, p.x, py - 14, this.activeRope, pal);
     }
 
-    // 8. Cover-inspired stylish athletic climber!
     this.drawAthleticClimber(ctx, p.x, py, p, pal);
 
-    // 9. Geometric diamond sparks & rock shards
     for (const pt of this.particles) {
       const sy = this.worldToScreenY(pt.y);
       ctx.save();
@@ -1268,13 +1508,10 @@ class ClimbingGame {
 
   drawYumeRock(ctx, r, sy, isHighlighted, pal) {
     ctx.save();
-    // Tremor if cracked rock is counting down!
     const shake = r.cracking ? Math.sin(this.time * 65) * (1.5 + (r.crackTimer / CRACK_LIMIT) * 3.5) : 0;
     const x = r.x + shake;
-    const hw = r.w / 2;
-    const hh = r.h / 2;
+    const hw = r.w / 2, hh = r.h / 2;
 
-    // Vertical Yume mist trail underneath
     const trailH = r.type === 'camp' || r.type === 'summit' ? 115 : 80;
     const trailGrad = ctx.createLinearGradient(x, sy + hh * 0.2, x, sy + hh + trailH);
     trailGrad.addColorStop(0, 'rgba(8, 23, 61, 0.34)');
@@ -1288,7 +1525,6 @@ class ClimbingGame {
     ctx.closePath();
     ctx.fill();
 
-    // Top landing facet
     ctx.fillStyle = pal.rockLight;
     ctx.beginPath();
     ctx.moveTo(x - hw, sy - hh * 0.35);
@@ -1300,7 +1536,6 @@ class ClimbingGame {
     ctx.closePath();
     ctx.fill();
 
-    // Left dark facet
     ctx.fillStyle = pal.rockDark;
     ctx.beginPath();
     ctx.moveTo(x - hw, sy - hh * 0.35);
@@ -1310,7 +1545,6 @@ class ClimbingGame {
     ctx.closePath();
     ctx.fill();
 
-    // Right mid facet
     ctx.fillStyle = pal.rockMid;
     ctx.beginPath();
     ctx.moveTo(x - hw * 0.35, sy - hh * 0.12);
@@ -1321,9 +1555,7 @@ class ClimbingGame {
     ctx.closePath();
     ctx.fill();
 
-    // Special visual cues for rock types!
     if (r.type === 'crack') {
-      // Glowing amber/danger fissure cracks
       const urgency = r.cracking ? 0.55 + 0.45 * Math.sin(this.time * 24) : 0.85;
       ctx.strokeStyle = r.cracking ? pal.danger : pal.gold;
       ctx.globalAlpha = urgency;
@@ -1338,7 +1570,6 @@ class ClimbingGame {
       ctx.stroke();
       ctx.globalAlpha = 1;
 
-      // Countdown bar above cracking rock!
       if (r.cracking) {
         const rem = Math.max(0, 1 - r.crackTimer / CRACK_LIMIT);
         ctx.fillStyle = 'rgba(8,23,61,0.7)';
@@ -1347,19 +1578,13 @@ class ClimbingGame {
         ctx.fillRect(x - 24, sy - hh - 14, 48 * rem, 5);
       }
     } else if (r.type === 'moving') {
-      // Subtle horizontal glide chevrons indicating moving rock
       ctx.strokeStyle = 'rgba(234, 251, 242, 0.65)';
       ctx.lineWidth = 1.4;
       ctx.beginPath();
-      ctx.moveTo(x - hw - 8, sy - 4);
-      ctx.lineTo(x - hw - 13, sy);
-      ctx.lineTo(x - hw - 8, sy + 4);
-      ctx.moveTo(x + hw + 8, sy - 4);
-      ctx.lineTo(x + hw + 13, sy);
-      ctx.lineTo(x + hw + 8, sy + 4);
+      ctx.moveTo(x - hw - 8, sy - 4); ctx.lineTo(x - hw - 13, sy); ctx.lineTo(x - hw - 8, sy + 4);
+      ctx.moveTo(x + hw + 8, sy - 4); ctx.lineTo(x + hw + 13, sy); ctx.lineTo(x + hw + 8, sy + 4);
       ctx.stroke();
     } else if (r.type === 'small' && !r.bonusUsed) {
-      // Golden precision glint (+1 piton reward)
       ctx.strokeStyle = pal.gold;
       ctx.lineWidth = 1.6;
       ctx.beginPath();
@@ -1367,9 +1592,9 @@ class ClimbingGame {
       ctx.lineTo(x + hw * 0.58, sy - hh * 0.54);
       ctx.stroke();
       ctx.fillStyle = pal.gold;
-      ctx.font = 'bold 10px sans-serif';
+      ctx.font = 'bold 10px "PingFang SC", sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('+1钉', x, sy - hh * 0.68);
+      ctx.fillText(this.t.smallTag, x, sy - hh * 0.68);
     }
 
     if (isHighlighted) {
@@ -1388,29 +1613,27 @@ class ClimbingGame {
       ctx.strokeStyle = pal.ice;
       ctx.lineWidth = 1.6;
       ctx.beginPath();
-      ctx.moveTo(fx, fy);
-      ctx.lineTo(fx, fy - 24);
+      ctx.moveTo(fx, fy); ctx.lineTo(fx, fy - 24);
       ctx.stroke();
       ctx.fillStyle = r.campUsed ? pal.iceMuted : pal.gold;
       ctx.beginPath();
-      ctx.moveTo(fx, fy - 24);
-      ctx.lineTo(fx + 14, fy - 19);
-      ctx.lineTo(fx, fy - 14);
+      ctx.moveTo(fx, fy - 24); ctx.lineTo(fx + 14, fy - 19); ctx.lineTo(fx, fy - 14);
       ctx.closePath();
       ctx.fill();
       if (!r.campUsed) {
         ctx.fillStyle = pal.gold;
         ctx.font = 'bold 11px "PingFang SC", sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText('◆ 半山休息 · 三选一', x - 6, fy - 10);
+        ctx.fillText(this.t.campTag, x - 6, fy - 10);
       }
     }
 
-    if (r.label) {
+    const labelStr = this.L(r.label);
+    if (labelStr) {
       ctx.fillStyle = 'rgba(234, 251, 242, 0.88)';
       ctx.font = '11px "PingFang SC", sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(r.label, x, sy + hh + 16);
+      ctx.fillText(labelStr, x, sy + hh + 16);
     }
     ctx.restore();
   }
@@ -1421,8 +1644,7 @@ class ClimbingGame {
     ctx.strokeStyle = pal.ice;
     ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.moveTo(x, sy);
-    ctx.lineTo(x, sy - 64 + bob);
+    ctx.moveTo(x, sy); ctx.lineTo(x, sy - 64 + bob);
     ctx.stroke();
 
     ctx.fillStyle = pal.gold;
@@ -1494,13 +1716,10 @@ class ClimbingGame {
     ctx.restore();
   }
 
-  // Stylish Athletic Silhouette Climber (inspired directly by assets/cover.jpg!)
-  // Purposeful arm & body poses for: aim_sweep, rope_shoot, timing_bar, leaping!
   drawAthleticClimber(ctx, x, sy, p, pal) {
     ctx.save();
     ctx.translate(x, sy);
 
-    // Compute exact aim/rope direction in local space for expressive arm pointing!
     let targetAngle = this.sweepAngle;
     if (this.activeRope) {
       targetAngle = Math.atan2(this.activeRope.x - p.x, this.activeRope.y - p.y);
@@ -1508,14 +1727,12 @@ class ClimbingGame {
 
     const face = p.facing;
     ctx.scale(face, 1);
-    const localAngle = targetAngle * face; // angle relative to straight up in facing space
+    const localAngle = targetAngle * face;
 
-    // Subtle body lean based on state
     const crouch = this.phase === 'timing_bar' ? 3 : 0;
     const lean = this.phase === 'rope_shoot' ? 0.18 : (this.phase === 'leaping' ? 0.24 : 0.04);
     ctx.rotate(lean);
 
-    // 1. Sleek flowing scarf/cape (matches cover silhouette!)
     const wave = Math.sin(p.scarfPhase) * 3.5;
     ctx.fillStyle = pal.iceMuted;
     ctx.beginPath();
@@ -1526,42 +1743,28 @@ class ClimbingGame {
     ctx.closePath();
     ctx.fill();
 
-    // 2. Compact climbing backpack silhouette
     ctx.fillStyle = pal.iceMuted;
     ctx.beginPath();
     ctx.roundRect(-9, -24 + crouch, 6, 11, 2);
     ctx.fill();
 
-    // 3. Athletic Legs (solid tapered geometric polygons, dynamic stride!)
     ctx.fillStyle = pal.ice;
     ctx.strokeStyle = pal.ice;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
+    ctx.lineWidth = 3.8;
     if (this.phase === 'leaping') {
-      // Heroic mid-air tucked stride
-      ctx.lineWidth = 3.8;
       ctx.beginPath();
-      ctx.moveTo(-1, -12);
-      ctx.lineTo(-8, -5);
-      ctx.lineTo(-12, 2);
-      ctx.moveTo(1, -12);
-      ctx.lineTo(8, -7);
-      ctx.lineTo(5, 0);
+      ctx.moveTo(-1, -12); ctx.lineTo(-8, -5); ctx.lineTo(-12, 2);
+      ctx.moveTo(1, -12); ctx.lineTo(8, -7); ctx.lineTo(5, 0);
       ctx.stroke();
     } else {
-      // Braced athletic climber stance
-      ctx.lineWidth = 3.8;
       ctx.beginPath();
-      ctx.moveTo(-2, -12 + crouch);
-      ctx.lineTo(-6, -5 + crouch * 0.5);
-      ctx.lineTo(-7, 1);
-      ctx.moveTo(2, -12 + crouch);
-      ctx.lineTo(6, -5 + crouch * 0.5);
-      ctx.lineTo(8, 1);
+      ctx.moveTo(-2, -12 + crouch); ctx.lineTo(-6, -5 + crouch * 0.5); ctx.lineTo(-7, 1);
+      ctx.moveTo(2, -12 + crouch); ctx.lineTo(6, -5 + crouch * 0.5); ctx.lineTo(8, 1);
       ctx.stroke();
     }
 
-    // 4. Sculpted Athletic Torso (broad shoulders tapering to waist)
     ctx.beginPath();
     ctx.moveTo(-5, -25 + crouch);
     ctx.lineTo(5, -25 + crouch);
@@ -1570,40 +1773,29 @@ class ClimbingGame {
     ctx.closePath();
     ctx.fill();
 
-    // 5. Sleek Head (slightly turned toward action)
     ctx.beginPath();
     ctx.arc(1, -31 + crouch, 4.6, 0, Math.PI * 2);
     ctx.fill();
 
-    // 6. Expressive Purposeful Arms!
     ctx.lineWidth = 3.0;
     const shX = 3, shY = -23 + crouch;
     const dirX = Math.sin(localAngle);
     const dirY = -Math.cos(localAngle);
 
     if (this.phase === 'timing_bar' || this.phase === 'leaping') {
-      // Both hands gripping taut rope firmly upward toward anchor!
       ctx.beginPath();
-      ctx.moveTo(shX, shY);
-      ctx.lineTo(shX + dirX * 14, shY + dirY * 14);
-      ctx.moveTo(-3, shY);
-      ctx.lineTo(shX + dirX * 10, shY + dirY * 10);
+      ctx.moveTo(shX, shY); ctx.lineTo(shX + dirX * 14, shY + dirY * 14);
+      ctx.moveTo(-3, shY); ctx.lineTo(shX + dirX * 10, shY + dirY * 10);
       ctx.stroke();
     } else if (this.phase === 'rope_shoot') {
-      // Dynamic forward throw follow-through!
       ctx.beginPath();
-      ctx.moveTo(shX, shY);
-      ctx.lineTo(shX + dirX * 16, shY + dirY * 16);
-      ctx.moveTo(-3, shY);
-      ctx.lineTo(-10, shY + 6);
+      ctx.moveTo(shX, shY); ctx.lineTo(shX + dirX * 16, shY + dirY * 16);
+      ctx.moveTo(-3, shY); ctx.lineTo(-10, shY + 6);
       ctx.stroke();
     } else {
-      // aim_sweep: front throwing hand cleanly points along aim direction; back hand steadies balance
       ctx.beginPath();
-      ctx.moveTo(shX, shY);
-      ctx.lineTo(shX + dirX * 13, shY + dirY * 13);
-      ctx.moveTo(-3, shY);
-      ctx.lineTo(-8, shY + 8);
+      ctx.moveTo(shX, shY); ctx.lineTo(shX + dirX * 13, shY + dirY * 13);
+      ctx.moveTo(-3, shY); ctx.lineTo(-8, shY + 8);
       ctx.stroke();
     }
 
@@ -1642,13 +1834,13 @@ class ClimbingGame {
       ctx.textAlign = 'center';
       ctx.fillStyle = selected ? pal.ice : pal.iceMuted;
       ctx.font = (selected ? 'bold ' : '') + '13px "PingFang SC", sans-serif';
-      ctx.fillText(`${tier.label} · ${tier.sub}`, rx + btnW / 2, y + 40);
+      ctx.fillText(`${this.L(tier.label)} · ${this.L(tier.sub)}`, rx + btnW / 2, y + 40);
     }
 
     ctx.textAlign = 'center';
     ctx.fillStyle = 'rgba(234, 251, 242, 0.85)';
     ctx.font = '11.5px "PingFang SC", sans-serif';
-    ctx.fillText('瞄准线扫到岩块时，轻点上方屏幕甩出岩钉', W / 2, y - 12);
+    ctx.fillText(this.t.aimHint, W / 2, y - 12);
   }
 
   renderTimingBar(ctx) {
@@ -1660,15 +1852,15 @@ class ClimbingGame {
     const panelW = 336, panelH = 96;
     const px = (W - panelW) / 2, py = H - panelH - 30;
 
-    this.drawRoundRect(ctx, px, py, panelW, panelH, 14, 'rgba(8, 23, 61, 0.90)', pal.ice, 1.6);
+    this.drawRoundRect(ctx, px, py, panelW, panelH, 14, 'rgba(8, 23, 61, 0.90)', b.updraftBoosted ? pal.gold : pal.ice, 1.6);
 
     ctx.textAlign = 'center';
     ctx.fillStyle = pal.ice;
-    ctx.font = '500 13.5px "PingFang SC", sans-serif';
+    ctx.font = '500 13px "PingFang SC", sans-serif';
     const pct = Math.round(b.greenWidth * 100);
-    let label = `${rp.tier.label}已固定 · 完美区 ${pct}% · 轻点屏幕起跳`;
+    let label = this.t.timingPrompt(this.L(rp.tier.label), pct, b.updraftBoosted);
     if (b.frozen) {
-      label = b.result === 'perfect' ? '◆ 完美一跃！' : (b.result === 'good' ? '稳稳落岩！' : '绳索脱扣！');
+      label = b.result === 'perfect' ? this.t.resPerfect : (b.result === 'good' ? this.t.resGood : this.t.resMiss);
     }
     ctx.fillText(label, W / 2, py + 28);
 
@@ -1703,20 +1895,20 @@ class ClimbingGame {
     ctx.fillStyle = 'rgba(6, 16, 40, 0.66)';
     ctx.fillRect(0, 0, W, H);
 
-    const mw = 330, mh = 382;
+    const mw = 330, mh = 434;
     const mx = (W - mw) / 2, my = (H - mh) / 2;
     this.drawRoundRect(ctx, mx, my, mw, mh, 16, 'rgba(8, 23, 61, 0.96)', pal.ice, 1.8);
 
     ctx.textAlign = 'center';
     ctx.fillStyle = pal.gold;
-    ctx.font = 'bold 21px "PingFang SC", sans-serif';
-    ctx.fillText('半山营地 · 休息强化', W / 2, my + 42);
+    ctx.font = 'bold 20px "PingFang SC", sans-serif';
+    ctx.fillText(this.t.campTitle, W / 2, my + 40);
 
     ctx.fillStyle = pal.iceMuted;
     ctx.font = '12.5px "PingFang SC", sans-serif';
-    ctx.fillText('已自动存档，请选择 1 项强化继续登顶：', W / 2, my + 66);
+    ctx.fillText(this.t.campSub, W / 2, my + 64);
 
-    const cardW = mw - 36, cardH = 82, gap = 14, startY = my + 88;
+    const cardW = mw - 36, cardH = 80, gap = 12, startY = my + 84;
     for (let i = 0; i < this.campUpgrades.length; i++) {
       const upg = this.campUpgrades[i];
       const cx = mx + 18, cy = startY + i * (cardH + gap);
@@ -1727,17 +1919,26 @@ class ClimbingGame {
       ctx.fillStyle = '#08173D';
       ctx.font = 'bold 12px "PingFang SC", sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(upg.badge, cx + cardW - 45, cy + 30);
+      ctx.fillText(this.L(upg.badge), cx + cardW - 45, cy + 30);
 
       ctx.textAlign = 'left';
       ctx.fillStyle = pal.ice;
       ctx.font = 'bold 16px "PingFang SC", sans-serif';
-      ctx.fillText(upg.title, cx + 16, cy + 32);
+      ctx.fillText(this.L(upg.title), cx + 16, cy + 32);
 
       ctx.fillStyle = pal.iceMuted;
       ctx.font = '12px "PingFang SC", sans-serif';
-      ctx.fillText(upg.desc, cx + 16, cy + 58);
+      ctx.fillText(this.L(upg.desc), cx + 16, cy + 58);
     }
+
+    // Natural Rewarded Ad Option: Claim all 3 upgrades!
+    const allY = startY + 3 * (cardH + gap) + 4;
+    this.uiRects.campAllBtn = { x: mx + 18, y: allY, w: cardW, h: 42 };
+    this.drawRoundRect(ctx, mx + 18, allY, cardW, 42, 12, 'rgba(242, 208, 107, 0.20)', pal.gold, 1.5);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = pal.gold;
+    ctx.font = 'bold 14px "PingFang SC", sans-serif';
+    ctx.fillText(this.t.campAllBtn, W / 2, allY + 26);
   }
 
   renderHUD(ctx) {
@@ -1758,11 +1959,11 @@ class ClimbingGame {
 
     const pct = Math.max(0, Math.min(1, (this.player.y - 120) / (this.level.worldHeight - 260)));
     const curM = Math.round(pct * this.level.displayMeters);
-    const pillW = 216, pillX = (W - pillW) / 2;
+    const pillW = 224, pillX = (W - pillW) / 2;
     this.drawRoundRect(ctx, pillX, topY, pillW, 32, 16, 'rgba(8, 23, 61, 0.68)', this.level.isBoss ? pal.gold : 'rgba(234, 251, 242, 0.35)', 1.2);
     ctx.fillStyle = this.level.isBoss ? pal.gold : pal.ice;
     ctx.font = '500 12.5px "PingFang SC", sans-serif';
-    ctx.fillText(`第${this.level.id}关 ${this.level.name}  ${curM}m`, W / 2, topY + 21);
+    ctx.fillText(`${this.t.stageNum(this.level.id)} ${this.L(this.level.name)} ${curM}${this.t.meterUnit}`, W / 2, topY + 21);
 
     const row2Y = topY + 42;
     const heartsStr = '♥'.repeat(this.hearts) + '♡'.repeat(Math.max(0, this.maxHearts - this.hearts));
@@ -1776,10 +1977,10 @@ class ClimbingGame {
     this.drawRoundRect(ctx, pitonX, row2Y, 88, 25, 12, 'rgba(8, 23, 61, 0.62)', 'rgba(234, 251, 242, 0.25)', 1);
     ctx.fillStyle = this.pitonsLeft <= 2 ? pal.danger : pal.ice;
     ctx.font = '500 12.5px "PingFang SC", sans-serif';
-    ctx.fillText(`岩钉 ×${this.pitonsLeft}`, pitonX + 44, row2Y + 17);
+    ctx.fillText(this.t.pitonsLabel(this.pitonsLeft), pitonX + 44, row2Y + 17);
 
     if (this.chosenUpgrades.length > 0) {
-      const badgeText = this.chosenUpgrades.join(' · ');
+      const badgeText = this.chosenUpgrades.slice(-2).join(' · ');
       ctx.font = 'bold 11px "PingFang SC", sans-serif';
       const bw = ctx.measureText(badgeText).width + 18;
       this.drawRoundRect(ctx, W - bw - 14, row2Y, bw, 25, 12, pal.gold, 'transparent', 0);
@@ -1806,30 +2007,30 @@ class ClimbingGame {
     ctx.fillStyle = 'rgba(6, 16, 40, 0.62)';
     ctx.fillRect(0, 0, W, H);
 
-    const mw = 286, mh = 212;
+    const mw = 296, mh = 212;
     const mx = (W - mw) / 2, my = (H - mh) / 2;
     this.drawRoundRect(ctx, mx, my, mw, mh, 16, 'rgba(8, 23, 61, 0.96)', pal.ice, 1.8);
 
     ctx.textAlign = 'center';
     ctx.fillStyle = pal.ice;
-    ctx.font = 'bold 21px "PingFang SC", sans-serif';
-    ctx.fillText(this.failReason || '攀登中断', W / 2, my + 46);
+    ctx.font = 'bold 20px "PingFang SC", sans-serif';
+    ctx.fillText(this.failReason || this.t.failDefault, W / 2, my + 46);
 
     ctx.fillStyle = pal.iceMuted;
     ctx.font = '12.5px "PingFang SC", sans-serif';
-    ctx.fillText('短绳更稳，长绳适合跨越极限断层', W / 2, my + 74);
+    ctx.fillText(this.t.failTip, W / 2, my + 74);
 
-    this.uiRects.rescueBtn = { x: mx + 24, y: my + 100, w: mw - 48, h: 42 };
-    this.drawRoundRect(ctx, mx + 24, my + 100, mw - 48, 42, 10, '#5EB096', pal.ice, 1.4);
+    this.uiRects.rescueBtn = { x: mx + 20, y: my + 100, w: mw - 40, h: 42 };
+    this.drawRoundRect(ctx, mx + 20, my + 100, mw - 40, 42, 10, '#5EB096', pal.ice, 1.4);
     ctx.fillStyle = '#08173D';
-    ctx.font = 'bold 14.5px "PingFang SC", sans-serif';
-    ctx.fillText('原地补满血 +5 岩钉继续', W / 2, my + 126);
+    ctx.font = 'bold 14px "PingFang SC", sans-serif';
+    ctx.fillText(this.t.rescueBtn, W / 2, my + 126);
 
-    this.uiRects.campBtn = { x: mx + 24, y: my + 152, w: mw - 48, h: 38 };
-    this.drawRoundRect(ctx, mx + 24, my + 152, mw - 48, 38, 10, 'rgba(234, 251, 242, 0.12)', 'rgba(234, 251, 242, 0.35)', 1.2);
+    this.uiRects.campBtn = { x: mx + 20, y: my + 152, w: mw - 40, h: 38 };
+    this.drawRoundRect(ctx, mx + 20, my + 152, mw - 40, 38, 10, 'rgba(234, 251, 242, 0.12)', 'rgba(234, 251, 242, 0.35)', 1.2);
     ctx.fillStyle = pal.ice;
     ctx.font = '13.5px "PingFang SC", sans-serif';
-    ctx.fillText('回到最近营地', W / 2, my + 176);
+    ctx.fillText(this.t.backCampBtn, W / 2, my + 176);
   }
 
   renderVictoryModal(ctx) {
@@ -1841,23 +2042,19 @@ class ClimbingGame {
     ctx.fillStyle = 'rgba(6, 16, 40, 0.62)';
     ctx.fillRect(0, 0, W, H);
 
-    const mw = 312, mh = 316;
+    const mw = 316, mh = 316;
     const mx = (W - mw) / 2, my = (H - mh) / 2;
     this.drawRoundRect(ctx, mx, my, mw, mh, 16, 'rgba(8, 23, 61, 0.96)', this.justCompletedAtlas ? pal.gold : pal.ice, 2);
 
     ctx.textAlign = 'center';
     ctx.fillStyle = pal.gold;
-    ctx.font = 'bold 22px "PingFang SC", sans-serif';
-    ctx.fillText(this.justCompletedAtlas ? '◆ 完整山峰图鉴已拼成！◆' : '◆ 登顶成功 ◆', W / 2, my + 42);
+    ctx.font = 'bold 20px "PingFang SC", sans-serif';
+    ctx.fillText(this.justCompletedAtlas ? this.t.winAtlas : this.t.winNormal, W / 2, my + 42);
 
     ctx.fillStyle = pal.ice;
-    ctx.font = '13px "PingFang SC", sans-serif';
-    ctx.fillText(
-      `征服第 ${this.level.id} 关 · ${this.level.name}（获得图鉴碎片 ${frags}/5）`,
-      W / 2, my + 68
-    );
+    ctx.font = '12.5px "PingFang SC", sans-serif';
+    ctx.fillText(this.t.winSub(this.level.id, this.L(this.level.name), frags), W / 2, my + 68);
 
-    // Mini preview of the unlocked Atlas fragment / full card!
     const artX = mx + 24, artY = my + 84, artW = mw - 48, artH = 74;
     ctx.save();
     ctx.beginPath();
@@ -1874,25 +2071,24 @@ class ClimbingGame {
     ctx.restore();
     this.drawRoundRect(ctx, artX, artY, artW, artH, 10, 'transparent', pal.gold, 1.4);
 
-    // Buttons
     this.uiRects.nextBtn = { x: mx + 24, y: my + 174, w: mw - 48, h: 42 };
     this.drawRoundRect(ctx, mx + 24, my + 174, mw - 48, 42, 10, '#5EB096', pal.ice, 1.4);
     ctx.fillStyle = '#08173D';
     ctx.font = 'bold 15px "PingFang SC", sans-serif';
     const isLast = this.currentLevelIdx >= this.levels.length - 1;
-    ctx.fillText(isLast ? '重新挑战第 1 关' : `前往第 ${this.level.id + 1} 关`, W / 2, my + 200);
+    ctx.fillText(isLast ? this.t.replayFirstBtn : this.t.nextStageBtn(this.level.id + 1), W / 2, my + 200);
 
     this.uiRects.viewAtlasBtn = { x: mx + 24, y: my + 224, w: mw - 48, h: 36 };
     this.drawRoundRect(ctx, mx + 24, my + 224, mw - 48, 36, 10, 'rgba(242, 208, 107, 0.18)', pal.gold, 1.2);
     ctx.fillStyle = pal.gold;
     ctx.font = '13.5px "PingFang SC", sans-serif';
-    ctx.fillText('查看山峰图鉴', W / 2, my + 247);
+    ctx.fillText(this.t.viewAtlasBtn, W / 2, my + 247);
 
     this.uiRects.homeBtn = { x: mx + 24, y: my + 268, w: mw - 48, h: 34 };
     this.drawRoundRect(ctx, mx + 24, my + 268, mw - 48, 34, 10, 'rgba(234, 251, 242, 0.10)', 'rgba(234, 251, 242, 0.3)', 1);
     ctx.fillStyle = pal.ice;
     ctx.font = '13px "PingFang SC", sans-serif';
-    ctx.fillText('返回主页', W / 2, my + 290);
+    ctx.fillText(this.t.backHome, W / 2, my + 290);
   }
 
   drawRoundRect(ctx, x, y, w, h, r, fill, stroke, lineWidth) {

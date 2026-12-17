@@ -1,5 +1,5 @@
 // WeChat Mini Game entry point
-const { LEVELS, ROPE_TIERS, CAMP_UPGRADES, ATLAS_PEAKS } = require('./js/levels.js');
+const { LEVELS, ROPE_TIERS, CAMP_UPGRADES, ATLAS_PEAKS, MECHANIC_CARDS } = require('./js/levels.js');
 const { ClimbingGame } = require('./js/engine.js');
 
 const canvas = wx.createCanvas();
@@ -20,4 +20,5 @@ if (ctx && typeof ctx.roundRect !== 'function') {
   };
 }
 
-new ClimbingGame(canvas, LEVELS, ROPE_TIERS, CAMP_UPGRADES, ATLAS_PEAKS);
+// WeChat build strictly uses pure Chinese UI ('zh') for review compliance
+new ClimbingGame(canvas, LEVELS, ROPE_TIERS, CAMP_UPGRADES, ATLAS_PEAKS, MECHANIC_CARDS, { lang: 'zh' });

@@ -105,13 +105,19 @@
       onTouchEnd: (fn) => listeners.end.push(fn),
       onTouchCancel: (fn) => listeners.cancel.push(fn),
       getStorageSync: (k) => { try { return localStorage.getItem(k); } catch (e) { return ''; } },
-      setStorageSync: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} }
+      setStorageSync: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} },
+      reportEvent: (name, data) => { console.debug('[WeAnalysis]', name, data); }
     };
   </script>
   <script src="js/levels.js"></script>
   <script src="js/engine.js"></script>
   <script>
-    new window.ClimbingGame(canvas, window.LEVELS, window.ROPE_TIERS, window.CAMP_UPGRADES, window.ATLAS_PEAKS);
+    const params = new URLSearchParams(window.location.search);
+    const lang = params.get('lang') === 'en' ? 'en' : 'zh';
+    new window.ClimbingGame(
+      canvas, window.LEVELS, window.ROPE_TIERS, window.CAMP_UPGRADES,
+      window.ATLAS_PEAKS, window.MECHANIC_CARDS, { lang }
+    );
   </script>
 </body>
 </html>
