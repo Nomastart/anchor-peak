@@ -20,8 +20,8 @@ const STRINGS = {
     fragCleared: '✓ 已获碎片',
     fragBoss: '◆ 终极拼图碎片',
     fragProgress: (n) => `碎片 ${n}/5`,
-    tapSelect: '点击选关',
-    selectHeader: '选择关卡（共10关 · 2座巅峰）',
+    tapSelect: '攀登地图',
+    selectHeader: '世界名峰攀登路线图',
     fragCount: (n) => `碎片 ${n}/5`,
     bossTag: '巅峰',
     clearedTag: '已通',
@@ -80,8 +80,8 @@ const STRINGS = {
     fragCleared: '✓ Fragment Owned',
     fragBoss: '◆ Final Boss Fragment',
     fragProgress: (n) => `Fragment ${n}/5`,
-    tapSelect: 'Tap to Select',
-    selectHeader: 'Select Stage (10 Stages · 2 Boss Peaks)',
+    tapSelect: 'World Map',
+    selectHeader: 'World Peak Expedition Map',
     fragCount: (n) => `Fragments ${n}/5`,
     bossTag: 'BOSS',
     clearedTag: 'Clear',
@@ -169,6 +169,28 @@ class ClimbingGame {
     this.coverLoaded = false;
     this.coverImg.onload = () => { this.coverLoaded = true; };
     this.coverImg.src = 'assets/cover.jpg';
+
+    // Preload the 4 real illustrated Mountain Atlas images!
+    this.atlasImages = this.atlasPeaks.map((a) => {
+      const entry = { img: wx.createImage(), loaded: false };
+      if (a.imageSrc) {
+        entry.img.onload = () => { entry.loaded = true; };
+        entry.img.src = a.imageSrc;
+      }
+      return entry;
+    });
+
+    // Ambient snow particles for Alpine / Himalayan stages
+    this.snowflakes = [];
+    for (let i = 0; i < 36; i++) {
+      this.snowflakes.push({
+        x: (i * 53) % LOGICAL_W,
+        y: (i * 79) % 860,
+        r: 1.2 + (i % 3) * 0.9,
+        vy: 26 + (i % 5) * 11,
+        vx: -14 - (i % 4) * 6
+      });
+    }
 
     this.time = 0;
     this.particles = [];
@@ -327,6 +349,32 @@ class ClimbingGame {
       if (y >= u.yMin && y <= u.yMax) return true;
     }
     return false;
+  }
+
+  // Draw real illustrated Mountain Atlas image (cover-fit inside x,y,w,h), with procedural fallback while loading
+  drawAtlasArtwork(ctx, atlasIdx, x, y, w, h) {
+    const entry = this.atlasImages && this.atlasImages[atlasIdx];
+    const atlas = this.atlasPeaks[atlasIdx] || this.atlasPeaks[0];
+    if (entry && entry.loaded && entry.img.width > 0) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(x, y, w, h);
+      ctx.clip();
+      const imgRatio = entry.img.width / entry.img.height;
+      const boxRatio = w / h;
+      let dw = w, dh = h, dx = x, dy = y;
+      if (boxRatio > imgRatio) {
+        dh = w / imgRatio;
+        dy = y + (h - dh) * 0.42;
+      } else {
+        dw = h * imgRatio;
+        dx = x + (w - dw) * 0.5;
+      }
+      ctx.drawImage(entry.img, dx, dy, dw, dh);
+      ctx.restore();
+    } else {
+      this.drawScenicMountainArt(ctx, x, y, w, h, atlas.palette, 0, true);
+    }
   }
 
   getCurrentTier() {
@@ -1170,6 +1218,11 @@ class ClimbingGame {
         ctx.quadraticCurveTo(cx + i * 26 + 8, cy, cx + i * 26, cy - 26);
         ctx.stroke();
       }
+    } else if (card.icon === 'frost') {
+      ctx.fillStyle = pal.ice;
+      for (let i = -2; i <= 2; i++) {
+        this.drawDiamondPiton(ctx, cx + i * 28, cy + (i % 2) * 14 - 4, 4.5, pal.ice);
+      }
     }
 
     // Two-line crisp description
@@ -1187,60 +1240,111 @@ class ClimbingGame {
     ctx.fillText(this.t.gotItBtn, W / 2, my + mh - 36);
   }
 
+  // Minimalist Vertical Expedition Unlock Map (Mount Tai -> Mount Hua -> Matterhorn -> Everest!)
   renderLevelSelectModal(ctx) {
     const W = LOGICAL_W, H = this.logicalH;
-    ctx.fillStyle = 'rgba(6, 16, 40, 0.78)';
+    ctx.fillStyle = '#071430';
     ctx.fillRect(0, 0, W, H);
 
-    const mw = 342, mh = 420;
-    const mx = (W - mw) / 2, my = (H - mh) / 2;
-    this.drawRoundRect(ctx, mx, my, mw, mh, 18, 'rgba(8, 23, 61, 0.96)', '#EAFBF2', 1.6);
+    // Subtle background Yume ridgeline silhouette for the map screen
+    this.drawScenicMountainArt(ctx, 0, 0, W, H, this.atlasPeaks[0].palette, 0, false);
+    ctx.fillStyle = 'rgba(7, 20, 48, 0.84)';
+    ctx.fillRect(0, 0, W, H);
 
     ctx.textAlign = 'center';
     ctx.fillStyle = '#EAFBF2';
-    ctx.font = 'bold 18px "PingFang SC", sans-serif';
-    ctx.fillText(this.t.selectHeader, W / 2, my + 40);
+    ctx.font = 'bold 20px "PingFang SC", sans-serif';
+    ctx.fillText(this.t.selectHeader, W / 2, 54);
 
-    const cols = 5, cellW = 54, cellH = 62, gapX = 9;
-    const startX = mx + (mw - (cols * cellW + (cols - 1) * gapX)) / 2;
+    // Draw climbing path from Bottom (Peak 0: Mt. Tai) -> Top (Peak 3: Everest)
+    const nodePositions = [
+      { cx: 108, cy: H - 150 }, // 0: 泰山 1545m
+      { cx: 282, cy: H - 305 }, // 1: 华山 2154m
+      { cx: 108, cy: H - 460 }, // 2: 马特洪峰 4478m
+      { cx: 268, cy: H - 615 }  // 3: 珠穆朗玛 8848m
+    ];
 
-    for (let ch = 0; ch < 2; ch++) {
-      const chY = my + 74 + ch * 138;
+    // Dotted expedition path connecting peaks
+    ctx.save();
+    ctx.strokeStyle = 'rgba(234, 251, 242, 0.35)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([5, 6]);
+    ctx.beginPath();
+    ctx.moveTo(nodePositions[0].cx, nodePositions[0].cy);
+    for (let i = 1; i < nodePositions.length; i++) {
+      const prev = nodePositions[i - 1];
+      const curr = nodePositions[i];
+      ctx.quadraticCurveTo(W / 2, (prev.cy + curr.cy) / 2, curr.cx, curr.cy);
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+
+    // Render each Peak Card + its 5 stage buttons right on the minimalist map!
+    const cardW = 342, cardH = 124;
+    for (let ch = 0; ch < this.atlasPeaks.length; ch++) {
       const atlas = this.atlasPeaks[ch];
-      ctx.textAlign = 'left';
-      ctx.fillStyle = ch === 0 ? '#94D8B0' : '#E8B89A';
-      ctx.font = 'bold 13px "PingFang SC", sans-serif';
-      ctx.fillText(`${this.L(atlas.name)}（${this.t.fragCount(this.getAtlasFragmentCount(atlas))}）`, startX, chY);
+      const pos = nodePositions[ch];
+      const cx = (W - cardW) / 2;
+      const cy = pos.cy - cardH / 2;
+      const frags = this.getAtlasFragmentCount(atlas);
+      const isDone = frags >= 5;
 
+      // Peak card container
+      this.drawRoundRect(
+        ctx, cx, cy, cardW, cardH, 14,
+        'rgba(8, 23, 61, 0.90)',
+        isDone ? '#F2D06B' : atlas.palette.sky,
+        isDone ? 2 : 1.3
+      );
+
+      // Mini colored diamond peak node on left
+      this.drawDiamondPiton(ctx, cx + 22, cy + 26, 8, isDone ? '#F2D06B' : atlas.palette.sky);
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = isDone ? '#F2D06B' : '#EAFBF2';
+      ctx.font = 'bold 15px "PingFang SC", sans-serif';
+      ctx.fillText(`${this.L(atlas.shortName)} · ${atlas.elevation}${this.t.meterUnit}`, cx + 38, cy + 31);
+
+      ctx.textAlign = 'right';
+      ctx.fillStyle = atlas.palette.sky;
+      ctx.font = '11.5px "PingFang SC", sans-serif';
+      ctx.fillText(`${this.L(atlas.region)} · ${this.t.fragCount(frags)}`, cx + cardW - 14, cy + 30);
+
+      // 5 stage pills inside this peak card
+      const cellW = 58, cellH = 54, gapX = 7;
+      const rowStartX = cx + (cardW - (5 * cellW + 4 * gapX)) / 2;
+      const rowY = cy + 54;
       for (let k = 0; k < 5; k++) {
         const idx = ch * 5 + k;
         const lv = this.levels[idx];
-        const rx = startX + k * (cellW + gapX);
-        const ry = chY + 14;
-        this.uiRects['grid_lvl_' + idx] = { x: rx, y: ry, w: cellW, h: cellH };
+        if (!lv) continue;
+        const rx = rowStartX + k * (cellW + gapX);
+        this.uiRects['grid_lvl_' + idx] = { x: rx, y: rowY, w: cellW, h: cellH };
 
         const cleared = this.clearedLevels.has(lv.id);
         const bg = lv.isBoss
           ? (cleared ? '#F2D06B' : 'rgba(242, 208, 107, 0.22)')
-          : (cleared ? '#5EB096' : 'rgba(234, 251, 242, 0.12)');
-        this.drawRoundRect(ctx, rx, ry, cellW, cellH, 10, bg, lv.isBoss ? '#F2D06B' : 'rgba(234,251,242,0.4)', lv.isBoss ? 1.6 : 1);
+          : (cleared ? '#5EB096' : 'rgba(234, 251, 242, 0.10)');
+        this.drawRoundRect(ctx, rx, rowY, cellW, cellH, 9, bg, lv.isBoss ? '#F2D06B' : 'rgba(234,251,242,0.32)', lv.isBoss ? 1.5 : 1);
 
         ctx.textAlign = 'center';
         ctx.fillStyle = cleared ? '#08173D' : '#EAFBF2';
-        ctx.font = 'bold 16px sans-serif';
-        ctx.fillText(`${lv.id}`, rx + cellW / 2, ry + 28);
+        ctx.font = 'bold 15px sans-serif';
+        ctx.fillText(`${lv.id}`, rx + cellW / 2, rowY + 25);
 
-        ctx.font = '10.5px "PingFang SC", sans-serif';
-        ctx.fillText(lv.isBoss ? this.t.bossTag : (cleared ? this.t.clearedTag : this.t.fragTag), rx + cellW / 2, ry + 48);
+        ctx.font = '10px "PingFang SC", sans-serif';
+        ctx.fillText(lv.isBoss ? this.t.bossTag : (cleared ? this.t.clearedTag : this.t.fragTag), rx + cellW / 2, rowY + 43);
       }
     }
 
-    this.uiRects.closeSubBtn = { x: W / 2 - 64, y: my + mh - 56, w: 128, h: 38 };
-    this.drawRoundRect(ctx, W / 2 - 64, my + mh - 56, 128, 38, 10, 'rgba(234,251,242,0.14)', '#EAFBF2', 1.2);
+    // Close button at bottom
+    this.uiRects.closeSubBtn = { x: W / 2 - 70, y: H - 62, w: 140, h: 40 };
+    this.drawRoundRect(ctx, W / 2 - 70, H - 62, 140, 40, 12, 'rgba(234,251,242,0.14)', '#EAFBF2', 1.3);
     ctx.textAlign = 'center';
     ctx.fillStyle = '#EAFBF2';
     ctx.font = '14px "PingFang SC", sans-serif';
-    ctx.fillText(this.t.backHome, W / 2, my + mh - 32);
+    ctx.fillText(this.t.backHome, W / 2, H - 37);
   }
 
   drawScenicMountainArt(ctx, x, y, w, h, pal, cameraOffset, isBoss) {
@@ -1324,7 +1428,7 @@ class ClimbingGame {
     ctx.font = '12px "PingFang SC", sans-serif';
     ctx.fillText(this.t.atlasSub, W / 2, 82);
 
-    const cardW = 344, cardH = 112, gap = 14, startY = 104;
+    const cardW = 344, cardH = 142, gap = 16, startY = 104;
     for (let i = 0; i < this.atlasPeaks.length; i++) {
       const a = this.atlasPeaks[i];
       const cx = (W - cardW) / 2;
@@ -1336,16 +1440,17 @@ class ClimbingGame {
 
       ctx.save();
       ctx.beginPath();
-      ctx.roundRect(cx, cy, cardW, cardH, 12);
+      ctx.roundRect(cx, cy, cardW, cardH, 14);
       ctx.clip();
 
-      this.drawScenicMountainArt(ctx, cx, cy, cardW, cardH, a.palette, 0, true);
+      // Real high-res mountain illustration (distinct from gameplay backdrop!)
+      this.drawAtlasArtwork(ctx, i, cx, cy, cardW, cardH);
 
       const fragW = cardW / 5;
       for (let f = 0; f < 5; f++) {
         const hasFrag = this.clearedLevels.has(a.unlockedByLevels[f]);
         if (!hasFrag) {
-          ctx.fillStyle = 'rgba(6, 14, 38, 0.78)';
+          ctx.fillStyle = 'rgba(6, 14, 38, 0.86)';
           ctx.fillRect(cx + f * fragW, cy, fragW + 0.5, cardH);
         }
         if (!isComplete && f > 0) {
@@ -1396,16 +1501,16 @@ class ClimbingGame {
     const frags = this.getAtlasFragmentCount(a);
     const isComplete = frags >= 5;
 
-    this.drawScenicMountainArt(ctx, 0, 0, W, H, a.palette, 0, true);
+    this.drawAtlasArtwork(ctx, this.atlasDetailIdx, 0, 0, W, H);
 
     if (!isComplete) {
       const fw = W / 5;
       for (let f = 0; f < 5; f++) {
         if (!this.clearedLevels.has(a.unlockedByLevels[f])) {
-          ctx.fillStyle = 'rgba(6, 14, 38, 0.72)';
+          ctx.fillStyle = 'rgba(6, 14, 38, 0.86)';
           ctx.fillRect(f * fw, 0, fw + 0.5, H);
           ctx.textAlign = 'center';
-          ctx.fillStyle = 'rgba(234, 251, 242, 0.45)';
+          ctx.fillStyle = 'rgba(234, 251, 242, 0.48)';
           ctx.font = '12px "PingFang SC", sans-serif';
           ctx.fillText(this.t.stageNum(a.unlockedByLevels[f]), f * fw + fw / 2, H * 0.5);
         }
@@ -1430,6 +1535,21 @@ class ClimbingGame {
     const pal = this.level.palette;
 
     this.drawScenicMountainArt(ctx, 0, 0, W, H, pal, this.cameraY, this.level.isBoss);
+
+    // Alpine / Himalayan gentle geometric snowfall!
+    if (this.level.snow) {
+      ctx.save();
+      ctx.fillStyle = pal.ice;
+      for (const sf of this.snowflakes) {
+        const sx = ((sf.x + this.time * sf.vx) % W + W) % W;
+        const sy = ((sf.y + this.time * sf.vy) % H + H) % H;
+        ctx.globalAlpha = 0.45;
+        ctx.beginPath();
+        ctx.arc(sx, sy, sf.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
 
     // Chapter 2 Volcano Rising Updraft Zones!
     if (this.level.updrafts && this.level.updrafts.length > 0) {
@@ -2094,11 +2214,11 @@ class ClimbingGame {
     ctx.beginPath();
     ctx.roundRect(artX, artY, artW, artH, 10);
     ctx.clip();
-    this.drawScenicMountainArt(ctx, artX, artY, artW, artH, atlas.palette, 0, true);
+    this.drawAtlasArtwork(ctx, this.level.atlasId, artX, artY, artW, artH);
     const fw = artW / 5;
     for (let f = 0; f < 5; f++) {
       if (!this.clearedLevels.has(atlas.unlockedByLevels[f])) {
-        ctx.fillStyle = 'rgba(6, 14, 38, 0.78)';
+        ctx.fillStyle = 'rgba(6, 14, 38, 0.86)';
         ctx.fillRect(artX + f * fw, artY, fw + 0.5, artH);
       }
     }

@@ -175,7 +175,7 @@ function runSuite() {
   console.log('=== 2. Geometric Reachability Audit ===');
   const geoIssues = auditReachability();
   if (geoIssues.length === 0) {
-    console.log('PASS: All 10 levels 100% reachable (Level 1 100% Short-Rope clearable)!\n');
+    console.log(`PASS: All ${LEVELS.length} levels 100% reachable (Level 1 100% Short-Rope clearable)!\n`);
   } else {
     console.log('FAIL:', geoIssues);
     process.exitCode = 1;
@@ -206,12 +206,16 @@ function runSuite() {
     );
   }
 
-  // Wave curve checks: Lv1 >= 80%, Lv4 > Lv3, Lv6 > Lv5, Lv8 > Lv7
+  // Wave curve checks across all 4 chapters (20 levels)!
   const waveChecks = [
     { name: 'Lv1 intro easy (>=80%)', ok: casualRates[0] >= 80 },
     { name: 'Lv4 breather > Lv3 peak', ok: casualRates[3] > casualRates[2] },
     { name: 'Lv6 breather > Lv5 boss', ok: casualRates[5] > casualRates[4] },
-    { name: 'Lv8 breather > Lv7 peak', ok: casualRates[7] > casualRates[6] }
+    { name: 'Lv8 breather > Lv7 peak', ok: casualRates[7] > casualRates[6] },
+    { name: 'Lv11 breather > Lv10 boss', ok: casualRates[10] > casualRates[9] },
+    { name: 'Lv13 breather > Lv12 peak', ok: casualRates[12] > casualRates[11] },
+    { name: 'Lv16 breather > Lv15 boss', ok: casualRates[15] > casualRates[14] },
+    { name: 'Lv18 breather > Lv17 peak', ok: casualRates[17] > casualRates[16] }
   ];
   console.log('\n=== 4. Wave Difficulty Curve Check ===');
   for (const w of waveChecks) {

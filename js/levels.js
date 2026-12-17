@@ -1,17 +1,24 @@
-// 10 Wave-Tuned Levels + 5 Mountain Atlas Cards + First-Time Mechanic Cards + i18n
-// Normalized X (0..1 of logical width 390), Y increases UPWARD from 0.
+// 20 Wave-Tuned Levels across 4 Iconic Peaks (China -> World -> Everest Finale!)
+// Order by elevation:
+//   Chapter 1 (Lv 1-5):   泰山 · 东岳晨岚 (1545m)  -> assets/atlas_0.jpg
+//   Chapter 2 (Lv 6-10):  华山 · 西岳奇险 (2154m)  -> assets/atlas_1.jpg (Volcano/Valley Updrafts)
+//   Chapter 3 (Lv 11-15): 马特洪峰 · 阿尔卑斯 (4478m) -> assets/atlas_2.jpg (Alpine Snowfall & Drift)
+//   Chapter 4 (Lv 16-20): 珠穆朗玛 · 世界之巅 (8848m) -> assets/atlas_3.jpg (Alpenglow Finale)
 
 const ROPE_TIERS = [
-  { id: 'short',  label: { zh: '短绳', en: 'Short' }, sub: { zh: '稳', en: 'Safe' }, maxLen: 180, baseWidth: 4.4, baseGreen: 0.50, barSpeedMult: 0.88 },
-  { id: 'medium', label: { zh: '中绳', en: 'Mid' },   sub: { zh: '均', en: 'Mid' },  maxLen: 262, baseWidth: 2.7, baseGreen: 0.29, barSpeedMult: 1.06 },
-  { id: 'long',   label: { zh: '长绳', en: 'Long' },  sub: { zh: '远', en: 'Far' },  maxLen: 362, baseWidth: 1.45, baseGreen: 0.14, barSpeedMult: 1.24 }
+  { id: 'short',  label: { zh: '短绳', en: 'Short' }, sub: { zh: '稳', en: 'Safe' }, maxLen: 182, baseWidth: 4.4, baseGreen: 0.50, barSpeedMult: 0.88 },
+  { id: 'medium', label: { zh: '中绳', en: 'Mid' },   sub: { zh: '均', en: 'Mid' },  maxLen: 264, baseWidth: 2.7, baseGreen: 0.29, barSpeedMult: 1.06 },
+  { id: 'long',   label: { zh: '长绳', en: 'Long' },  sub: { zh: '远', en: 'Far' },  maxLen: 364, baseWidth: 1.45, baseGreen: 0.14, barSpeedMult: 1.24 }
 ];
 
 const ATLAS_PEAKS = [
   {
     id: 0,
-    name: { zh: '青岚圣峰 · 珠穆朗玛', en: 'Mt. Everest · Jade Peak' },
-    shortName: { zh: '青岚圣峰', en: 'Jade Peak' },
+    elevation: 1545,
+    region: { zh: '中国 · 东岳', en: 'China · East Peak' },
+    name: { zh: '泰山 · 东岳晨岚', en: 'Mt. Tai · Morning Mist' },
+    shortName: { zh: '泰山', en: 'Mt. Tai' },
+    imageSrc: 'assets/atlas_0.jpg',
     unlockedByLevels: [1, 2, 3, 4, 5],
     available: true,
     palette: {
@@ -24,8 +31,11 @@ const ATLAS_PEAKS = [
   },
   {
     id: 1,
-    name: { zh: '赤霞火山 · 乞力马扎罗', en: 'Kilimanjaro · Ember Peak' },
-    shortName: { zh: '赤霞火山', en: 'Ember Peak' },
+    elevation: 2154,
+    region: { zh: '中国 · 西岳', en: 'China · West Peak' },
+    name: { zh: '华山 · 西岳奇险', en: 'Mt. Hua · Sheer Dusk' },
+    shortName: { zh: '华山', en: 'Mt. Hua' },
+    imageSrc: 'assets/atlas_1.jpg',
     unlockedByLevels: [6, 7, 8, 9, 10],
     available: true,
     palette: {
@@ -38,49 +48,40 @@ const ATLAS_PEAKS = [
   },
   {
     id: 2,
-    name: { zh: '冰蓝雪巅 · 勃朗峰', en: 'Mont Blanc · Frost Peak' },
-    shortName: { zh: '冰蓝雪巅', en: 'Frost Peak' },
+    elevation: 4478,
+    region: { zh: '欧洲 · 阿尔卑斯', en: 'Europe · Swiss Alps' },
+    name: { zh: '马特洪峰 · 冰川尖顶', en: 'Matterhorn · Glacial Spire' },
+    shortName: { zh: '马特洪峰', en: 'Matterhorn' },
+    imageSrc: 'assets/atlas_2.jpg',
     unlockedByLevels: [11, 12, 13, 14, 15],
-    available: false,
+    available: true,
     palette: {
-      sky: '#A2CBE0', sky2: '#D0E8F2',
-      ridge1: '#7EABC7', ridge2: '#5685A8', ridge3: '#2E5B82', ridge4: '#173859',
-      rockDark: '#07152B', rockMid: '#0E2447', rockLight: '#1B3A69',
-      ice: '#EDF8FF', iceMuted: '#C2DFF0', gold: '#F5D376', danger: '#E86A5D',
+      sky: '#B8D8E8', sky2: '#DFEFF7',
+      ridge1: '#8EB5CC', ridge2: '#6391B0', ridge3: '#36658A', ridge4: '#1B3E61',
+      rockDark: '#091830', rockMid: '#12294D', rockLight: '#214273',
+      ice: '#F2FAFF', iceMuted: '#C7E2F2', gold: '#F5D376', danger: '#F06A6A',
       sun: '#FFFFFF', updraft: '#D9F4FF'
     }
   },
   {
     id: 3,
-    name: { zh: '极光寒崖 · 迪纳利峰', en: 'Denali · Aurora Cliff' },
-    shortName: { zh: '极光寒崖', en: 'Aurora Cliff' },
+    elevation: 8848,
+    region: { zh: '喜马拉雅 · 世界之巅', en: 'Himalayas · Top of the World' },
+    name: { zh: '珠穆朗玛 · 日照金山', en: 'Mt. Everest · Golden Summit' },
+    shortName: { zh: '珠穆朗玛', en: 'Mt. Everest' },
+    imageSrc: 'assets/atlas_3.jpg',
     unlockedByLevels: [16, 17, 18, 19, 20],
-    available: false,
+    available: true,
     palette: {
-      sky: '#5E8A94', sky2: '#89C4B8',
-      ridge1: '#45707E', ridge2: '#2F5566', ridge3: '#1D3B4D', ridge4: '#102433',
-      rockDark: '#07111C', rockMid: '#0F2033', rockLight: '#1A3450',
-      ice: '#E5FCF8', iceMuted: '#AEDCD4', gold: '#F5D376', danger: '#E86A5D',
-      sun: '#C7FFF0', updraft: '#C7FFF0'
-    }
-  },
-  {
-    id: 4,
-    name: { zh: '暮樱云峰 · 阿空加瓜', en: 'Aconcagua · Dusk Peak' },
-    shortName: { zh: '暮樱云峰', en: 'Dusk Peak' },
-    unlockedByLevels: [21, 22, 23, 24, 25],
-    available: false,
-    palette: {
-      sky: '#C9B3D6', sky2: '#E8D5E8',
-      ridge1: '#A88EB8', ridge2: '#836796', ridge3: '#5B4370', ridge4: '#38254A',
-      rockDark: '#160D24', rockMid: '#26173D', rockLight: '#3B255C',
-      ice: '#FBF2FF', iceMuted: '#DCCAE8', gold: '#F7D479', danger: '#F06A6A',
-      sun: '#FFF2F8', updraft: '#FFEAF7'
+      sky: '#5E6C9C', sky2: '#C7A9BF',
+      ridge1: '#7B7FA6', ridge2: '#4E567E', ridge3: '#2D3459', ridge4: '#161C38',
+      rockDark: '#090F26', rockMid: '#141E42', rockLight: '#243366',
+      ice: '#F7FAFF', iceMuted: '#CFD6EB', gold: '#F7D479', danger: '#FF6E6E',
+      sun: '#FFE8A3', updraft: '#FFE29E'
     }
   }
 ];
 
-// First-time mechanic explanation cards (shown once per mechanic!)
 const MECHANIC_CARDS = {
   basic: {
     id: 'basic',
@@ -120,71 +121,68 @@ const MECHANIC_CARDS = {
   },
   updraft: {
     id: 'updraft',
-    title: { zh: '火山助力 · 上升热气流', en: 'Volcano · Rising Updraft' },
+    title: { zh: '华山助力 · 山谷热气流', en: 'Mt. Hua · Valley Updraft' },
     desc: {
-      zh: '赤霞火山特有的温暖上升气流！\n向热气流内的岩块起跳时，绿色完美区会自动加宽！',
-      en: 'Warm rising currents of Kilimanjaro!\nLeaping to a rock inside an updraft widens your green timing zone!'
+      zh: '华山绝壁间升腾的温暖气流！\n向热气流内的岩块起跳时，绿色完美区会自动加宽！',
+      en: 'Warm rising currents along sheer cliffs!\nLeaping to a rock inside an updraft widens your green zone!'
     },
     icon: 'updraft'
+  },
+  frost: {
+    id: 'frost',
+    title: { zh: '雪峰挑战 · 冰川风雪', en: 'Alps · Glacial Snowfall' },
+    desc: {
+      zh: '高海拔雪峰寒风凛冽，浮冰石块飘移更灵动。\n善用精准小岩补钉，稳步向马特洪尖顶进发！',
+      en: 'High-altitude snowfall & agile drifting ice rocks.\nHit precision rocks for bonus pitons on your ascent!'
+    },
+    icon: 'frost'
   }
 };
 
-const PAL_CH1 = ATLAS_PEAKS[0].palette;
-const PAL_CH2 = ATLAS_PEAKS[1].palette;
+const P0 = ATLAS_PEAKS[0].palette;
+const P1 = ATLAS_PEAKS[1].palette;
+const P2 = ATLAS_PEAKS[2].palette;
+const P3 = ATLAS_PEAKS[3].palette;
 
-// Wave-tuned 10 Levels (every level has explicit ahaMoment, wave role, and verified reachability!)
 const LEVELS = [
-  // ================= 第 1 章：青岚圣峰 =================
+  // ================= 第 1 章：泰山 · 东岳晨岚（1545米） =================
   {
-    id: 1, atlasId: 0, fragIdx: 0, isBoss: false, introCard: 'basic',
-    waveRole: 'intro',
-    ahaMoment: '瞄准甩钉 + 踩中绿条就能帅气登顶，短绳超稳！',
-    name: { zh: '山麓初阶', en: 'Foothill Trail' },
-    displayMeters: 220, worldHeight: 1180,
-    maxHearts: 3, startPitons: 10, sweepSpeed: 1.15, barSpeed: 0.96, palette: PAL_CH1,
-    updrafts: [],
+    id: 1, atlasId: 0, fragIdx: 0, isBoss: false, introCard: 'basic', waveRole: 'intro',
+    name: { zh: '山麓初阶', en: 'Foothill Steps' }, displayMeters: 320, worldHeight: 1180,
+    maxHearts: 3, startPitons: 10, sweepSpeed: 1.15, barSpeed: 0.96, palette: P0, updrafts: [], snow: false,
     rocks: [
-      { x: 0.50, y: 120, w: 124, h: 46, type: 'camp', label: { zh: '山麓起点', en: 'Base Camp' } },
+      { x: 0.50, y: 120, w: 124, h: 46, type: 'camp', label: { zh: '红门起点', en: 'Red Gate' } },
       { x: 0.34, y: 255, w: 100, h: 48, type: 'rock' },
       { x: 0.62, y: 385, w: 100, h: 48, type: 'rock' },
-      { x: 0.50, y: 525, w: 130, h: 48, type: 'camp', label: { zh: '半山营地', en: 'Mid Camp' } },
+      { x: 0.50, y: 525, w: 130, h: 48, type: 'camp', label: { zh: '中天门营地', en: 'Mid Camp' } },
       { x: 0.32, y: 665, w: 98, h: 48, type: 'rock' },
       { x: 0.64, y: 805, w: 98, h: 48, type: 'rock' },
-      { x: 0.50, y: 955, w: 144, h: 52, type: 'summit', label: { zh: '青岚哨台', en: 'Jade Outlook' } }
+      { x: 0.50, y: 955, w: 144, h: 52, type: 'summit', label: { zh: '青松石台', en: 'Pine Terrace' } }
     ]
   },
   {
-    id: 2, atlasId: 0, fragIdx: 1, isBoss: false, introCard: 'long_rope',
-    waveRole: 'challenge',
-    ahaMoment: '短绳够不到断崖！切长绳虽然绿条窄，但能一步跨越！',
-    name: { zh: '长绳试炼', en: 'Long Rope Gap' },
-    displayMeters: 320, worldHeight: 1740,
-    maxHearts: 3, startPitons: 10, sweepSpeed: 1.28, barSpeed: 1.08, palette: PAL_CH1,
-    updrafts: [],
+    id: 2, atlasId: 0, fragIdx: 1, isBoss: false, introCard: 'long_rope', waveRole: 'challenge',
+    name: { zh: '十八盘断崖', en: 'Eighteen Bends' }, displayMeters: 620, worldHeight: 1740,
+    maxHearts: 3, startPitons: 10, sweepSpeed: 1.26, barSpeed: 1.06, palette: P0, updrafts: [], snow: false,
     rocks: [
-      { x: 0.50, y: 120, w: 120, h: 46, type: 'camp', label: { zh: '起点营地', en: 'Start Camp' } },
+      { x: 0.50, y: 120, w: 120, h: 46, type: 'camp', label: { zh: '云步桥', en: 'Cloud Bridge' } },
       { x: 0.28, y: 265, w: 94, h: 46, type: 'rock' },
       { x: 0.68, y: 405, w: 94, h: 46, type: 'rock' },
       { x: 0.34, y: 550, w: 68, h: 38, type: 'small' },
       { x: 0.50, y: 705, w: 128, h: 48, type: 'camp', label: { zh: '半山营地', en: 'Mid Camp' } },
       { x: 0.26, y: 860, w: 92, h: 46, type: 'rock' },
       { x: 0.74, y: 1000, w: 92, h: 46, type: 'rock' },
-      // Requires Long Rope (~288px gap)
       { x: 0.30, y: 1245, w: 98, h: 48, type: 'rock' },
       { x: 0.62, y: 1405, w: 92, h: 46, type: 'rock' },
-      { x: 0.50, y: 1580, w: 140, h: 52, type: 'summit', label: { zh: '断崖石门', en: 'Cliff Gate' } }
+      { x: 0.50, y: 1580, w: 140, h: 52, type: 'summit', label: { zh: '升仙坊', en: 'Immortal Arch' } }
     ]
   },
   {
-    id: 3, atlasId: 0, fragIdx: 2, isBoss: false, introCard: 'crack',
-    waveRole: 'peak',
-    ahaMoment: '轻裂岩打一次不会碎，但同一块打两次或重裂岩站稳后就要果断起跳！',
-    name: { zh: '裂石危崖', en: 'Cracked Crags' },
-    displayMeters: 380, worldHeight: 1940,
-    maxHearts: 3, startPitons: 10, sweepSpeed: 1.30, barSpeed: 1.10, palette: PAL_CH1,
-    updrafts: [],
+    id: 3, atlasId: 0, fragIdx: 2, isBoss: false, introCard: 'crack', waveRole: 'peak',
+    name: { zh: '裂石青崖', en: 'Cracked Pine Cliff' }, displayMeters: 960, worldHeight: 1940,
+    maxHearts: 3, startPitons: 10, sweepSpeed: 1.30, barSpeed: 1.10, palette: P0, updrafts: [], snow: false,
     rocks: [
-      { x: 0.50, y: 120, w: 120, h: 46, type: 'camp', label: { zh: '裂谷起点', en: 'Rift Base' } },
+      { x: 0.50, y: 120, w: 120, h: 46, type: 'camp', label: { zh: '松风谷', en: 'Pine Valley' } },
       { x: 0.70, y: 265, w: 92, h: 46, type: 'rock' },
       { x: 0.32, y: 415, w: 94, h: 46, type: 'crack1' },
       { x: 0.68, y: 575, w: 92, h: 46, type: 'rock' },
@@ -194,19 +192,15 @@ const LEVELS = [
       { x: 0.28, y: 1265, w: 92, h: 46, type: 'rock' },
       { x: 0.70, y: 1445, w: 94, h: 46, type: 'crack2' },
       { x: 0.34, y: 1615, w: 92, h: 46, type: 'rock' },
-      { x: 0.50, y: 1785, w: 140, h: 52, type: 'summit', label: { zh: '碎石尖顶', en: 'Shatter Spire' } }
+      { x: 0.50, y: 1785, w: 140, h: 52, type: 'summit', label: { zh: '南天石门', en: 'South Gate' } }
     ]
   },
   {
-    id: 4, atlasId: 0, fragIdx: 3, isBoss: false, introCard: null,
-    waveRole: 'breather', // Intentionally easier & super rewarding after Level 3!
-    ahaMoment: '专门瞄准发光小石块能白嫖岩钉，长绳跳级真解压！',
-    name: { zh: '星石奖励道', en: 'Piton Bounty' },
-    displayMeters: 420, worldHeight: 1860,
-    maxHearts: 3, startPitons: 11, sweepSpeed: 1.24, barSpeed: 1.04, palette: PAL_CH1,
-    updrafts: [],
+    id: 4, atlasId: 0, fragIdx: 3, isBoss: false, introCard: null, waveRole: 'breather',
+    name: { zh: '迎客松道', en: 'Pine Bounty' }, displayMeters: 1240, worldHeight: 1860,
+    maxHearts: 3, startPitons: 11, sweepSpeed: 1.24, barSpeed: 1.04, palette: P0, updrafts: [], snow: false,
     rocks: [
-      { x: 0.50, y: 120, w: 120, h: 46, type: 'camp', label: { zh: '星石山脚', en: 'Star Base' } },
+      { x: 0.50, y: 120, w: 120, h: 46, type: 'camp', label: { zh: '天街起点', en: 'Sky Street' } },
       { x: 0.30, y: 265, w: 72, h: 40, type: 'small' },
       { x: 0.68, y: 410, w: 94, h: 46, type: 'rock' },
       { x: 0.32, y: 555, w: 72, h: 40, type: 'small' },
@@ -216,48 +210,38 @@ const LEVELS = [
       { x: 0.72, y: 1185, w: 94, h: 46, type: 'rock' },
       { x: 0.34, y: 1350, w: 72, h: 40, type: 'small' },
       { x: 0.64, y: 1525, w: 94, h: 46, type: 'rock' },
-      { x: 0.50, y: 1700, w: 140, h: 52, type: 'summit', label: { zh: '云桥古台', en: 'Cloud Terrace' } }
+      { x: 0.50, y: 1700, w: 140, h: 52, type: 'summit', label: { zh: '观日峰台', en: 'Sunrise Ridge' } }
     ]
   },
   {
-    id: 5, atlasId: 0, fragIdx: 4, isBoss: true, introCard: 'moving',
-    waveRole: 'boss',
-    ahaMoment: '在半山营地选「加粗绳索」后，后半段长绳冲顶稳多了！',
-    name: { zh: '巅峰 · 珠穆朗玛', en: 'BOSS · Mt. Everest' },
-    displayMeters: 8848, worldHeight: 2560,
-    maxHearts: 3, startPitons: 12, sweepSpeed: 1.38, barSpeed: 1.18, palette: PAL_CH1,
-    updrafts: [],
+    id: 5, atlasId: 0, fragIdx: 4, isBoss: true, introCard: 'moving', waveRole: 'boss',
+    name: { zh: '巅峰 · 玉皇顶', en: 'BOSS · Jade Summit' }, displayMeters: 1545, worldHeight: 2560,
+    maxHearts: 3, startPitons: 12, sweepSpeed: 1.36, barSpeed: 1.16, palette: P0, updrafts: [], snow: false,
     rocks: [
-      { x: 0.50, y: 120, w: 124, h: 46, type: 'camp', label: { zh: '珠峰大本营', en: 'Base Camp' } },
+      { x: 0.50, y: 120, w: 124, h: 46, type: 'camp', label: { zh: '东岳大本营', en: 'Base Camp' } },
       { x: 0.28, y: 275, w: 92, h: 46, type: 'rock' },
       { x: 0.68, y: 435, w: 92, h: 46, type: 'crack1' },
-      { x: 0.50, y: 610, w: 90, h: 44, type: 'moving', moveAmp: 80, moveSpeed: 1.30 },
+      { x: 0.50, y: 610, w: 90, h: 44, type: 'moving', moveAmp: 78, moveSpeed: 1.28 },
       { x: 0.28, y: 780, w: 68, h: 38, type: 'small' },
       { x: 0.50, y: 950, w: 128, h: 48, type: 'camp', label: { zh: '一号营地', en: 'Camp I' } },
       { x: 0.74, y: 1125, w: 92, h: 46, type: 'crack2' },
       { x: 0.28, y: 1365, w: 92, h: 46, type: 'rock' },
-      { x: 0.50, y: 1550, w: 88, h: 44, type: 'moving', moveAmp: 86, moveSpeed: 1.42 },
+      { x: 0.50, y: 1550, w: 88, h: 44, type: 'moving', moveAmp: 84, moveSpeed: 1.40 },
       { x: 0.50, y: 1735, w: 128, h: 48, type: 'camp', label: { zh: '冲顶营地', en: 'Summit Camp' } },
       { x: 0.26, y: 1920, w: 90, h: 44, type: 'crack2' },
       { x: 0.72, y: 2155, w: 90, h: 46, type: 'rock' },
-      { x: 0.50, y: 2390, w: 150, h: 56, type: 'summit', label: { zh: '珠穆朗玛之巅', en: 'Everest Summit' } }
+      { x: 0.50, y: 2390, w: 150, h: 56, type: 'summit', label: { zh: '泰山玉皇顶', en: 'Mt. Tai Summit' } }
     ]
   },
 
-  // ================= 第 2 章：赤霞火山（专属助力：上升热气流！） =================
+  // ================= 第 2 章：华山 · 西岳奇险（2154米 · 山谷热气流） =================
   {
-    id: 6, atlasId: 1, fragIdx: 0, isBoss: false, introCard: 'updraft',
-    waveRole: 'breather', // Fresh chapter dip + helpful updrafts!
-    ahaMoment: '火山热气流能帮我加宽绿区，借它飞跃远岩真舒服！',
-    name: { zh: '热浪山道', en: 'Thermal Ridge' },
-    displayMeters: 360, worldHeight: 1840,
-    maxHearts: 3, startPitons: 11, sweepSpeed: 1.30, barSpeed: 1.12, palette: PAL_CH2,
-    updrafts: [
-      { yMin: 360, yMax: 760 },
-      { yMin: 1120, yMax: 1520 }
-    ],
+    id: 6, atlasId: 1, fragIdx: 0, isBoss: false, introCard: 'updraft', waveRole: 'breather',
+    name: { zh: '千尺幢道', en: 'Thermal Gorge' }, displayMeters: 1680, worldHeight: 1840,
+    maxHearts: 3, startPitons: 11, sweepSpeed: 1.28, barSpeed: 1.10, palette: P1, snow: false,
+    updrafts: [{ yMin: 360, yMax: 760 }, { yMin: 1120, yMax: 1520 }],
     rocks: [
-      { x: 0.50, y: 120, w: 120, h: 46, type: 'camp', label: { zh: '赤霞山脚', en: 'Ember Base' } },
+      { x: 0.50, y: 120, w: 120, h: 46, type: 'camp', label: { zh: '玉泉院', en: 'Jade Spring' } },
       { x: 0.70, y: 265, w: 94, h: 46, type: 'rock' },
       { x: 0.30, y: 440, w: 92, h: 46, type: 'rock' },
       { x: 0.70, y: 635, w: 92, h: 46, type: 'rock' },
@@ -265,21 +249,16 @@ const LEVELS = [
       { x: 0.28, y: 1005, w: 92, h: 46, type: 'rock' },
       { x: 0.72, y: 1225, w: 92, h: 46, type: 'rock' },
       { x: 0.30, y: 1455, w: 92, h: 46, type: 'rock' },
-      { x: 0.50, y: 1675, w: 140, h: 52, type: 'summit', label: { zh: '赤岩烽台', en: 'Ember Beacon' } }
+      { x: 0.50, y: 1675, w: 140, h: 52, type: 'summit', label: { zh: '北峰孤亭', en: 'North Pavilion' } }
     ]
   },
   {
-    id: 7, atlasId: 1, fragIdx: 1, isBoss: false, introCard: null,
-    waveRole: 'peak',
-    ahaMoment: '先借热气流稳过第一段，再一鼓作气冲过重裂岩！',
-    name: { zh: '灼热裂谷', en: 'Scorched Rift' },
-    displayMeters: 420, worldHeight: 2060,
-    maxHearts: 3, startPitons: 10, sweepSpeed: 1.36, barSpeed: 1.18, palette: PAL_CH2,
-    updrafts: [
-      { yMin: 1200, yMax: 1620 }
-    ],
+    id: 7, atlasId: 1, fragIdx: 1, isBoss: false, introCard: null, waveRole: 'peak',
+    name: { zh: '苍龙岭险', en: 'Dragon Spine' }, displayMeters: 1820, worldHeight: 2060,
+    maxHearts: 3, startPitons: 10, sweepSpeed: 1.36, barSpeed: 1.18, palette: P1, snow: false,
+    updrafts: [{ yMin: 1200, yMax: 1620 }],
     rocks: [
-      { x: 0.50, y: 120, w: 120, h: 46, type: 'camp', label: { zh: '裂谷营地', en: 'Rift Camp' } },
+      { x: 0.50, y: 120, w: 120, h: 46, type: 'camp', label: { zh: '擦耳崖', en: 'Cliff Base' } },
       { x: 0.28, y: 270, w: 92, h: 44, type: 'crack1' },
       { x: 0.72, y: 435, w: 92, h: 44, type: 'crack2' },
       { x: 0.50, y: 610, w: 88, h: 44, type: 'moving', moveAmp: 82, moveSpeed: 1.35 },
@@ -288,82 +267,251 @@ const LEVELS = [
       { x: 0.74, y: 1140, w: 92, h: 44, type: 'crack2' },
       { x: 0.26, y: 1385, w: 92, h: 46, type: 'rock' },
       { x: 0.70, y: 1605, w: 92, h: 44, type: 'crack2' },
-      { x: 0.50, y: 1885, w: 140, h: 52, type: 'summit', label: { zh: '熔岩断崖', en: 'Lava Ledge' } }
+      { x: 0.50, y: 1885, w: 140, h: 52, type: 'summit', label: { zh: '金锁关', en: 'Golden Lock' } }
     ]
   },
   {
-    id: 8, atlasId: 1, fragIdx: 2, isBoss: false, introCard: null,
-    waveRole: 'breather', // Fun rhythm dip after Level 7!
-    ahaMoment: '等移动石头飘到正上方再点，比追着它打稳多了！',
-    name: { zh: '玄武浮桥', en: 'Basalt Drift' },
-    displayMeters: 480, worldHeight: 2040,
-    maxHearts: 3, startPitons: 11, sweepSpeed: 1.36, barSpeed: 1.15, palette: PAL_CH2,
-    updrafts: [
-      { yMin: 500, yMax: 900 },
-      { yMin: 1300, yMax: 1680 }
-    ],
+    id: 8, atlasId: 1, fragIdx: 2, isBoss: false, introCard: null, waveRole: 'breather',
+    name: { zh: '长空栈影', en: 'Plank Drift' }, displayMeters: 1940, worldHeight: 2040,
+    maxHearts: 3, startPitons: 11, sweepSpeed: 1.34, barSpeed: 1.14, palette: P1, snow: false,
+    updrafts: [{ yMin: 500, yMax: 900 }, { yMin: 1300, yMax: 1680 }],
     rocks: [
-      { x: 0.50, y: 120, w: 120, h: 46, type: 'camp', label: { zh: '玄武起点', en: 'Basalt Base' } },
-      { x: 0.50, y: 285, w: 92, h: 44, type: 'moving', moveAmp: 84, moveSpeed: 1.38 },
+      { x: 0.50, y: 120, w: 120, h: 46, type: 'camp', label: { zh: '栈道入口', en: 'Plank Gate' } },
+      { x: 0.50, y: 285, w: 92, h: 44, type: 'moving', moveAmp: 84, moveSpeed: 1.36 },
       { x: 0.28, y: 460, w: 72, h: 40, type: 'small' },
-      { x: 0.50, y: 640, w: 92, h: 44, type: 'moving', moveAmp: 86, moveSpeed: 1.45 },
+      { x: 0.50, y: 640, w: 92, h: 44, type: 'moving', moveAmp: 86, moveSpeed: 1.42 },
       { x: 0.72, y: 815, w: 72, h: 40, type: 'small' },
       { x: 0.50, y: 990, w: 128, h: 48, type: 'camp', label: { zh: '半山营地', en: 'Mid Camp' } },
       { x: 0.28, y: 1170, w: 90, h: 46, type: 'rock' },
-      { x: 0.50, y: 1365, w: 92, h: 44, type: 'moving', moveAmp: 90, moveSpeed: 1.50 },
+      { x: 0.50, y: 1365, w: 92, h: 44, type: 'moving', moveAmp: 88, moveSpeed: 1.46 },
       { x: 0.72, y: 1560, w: 72, h: 40, type: 'small' },
-      { x: 0.50, y: 1865, w: 140, h: 52, type: 'summit', label: { zh: '玄武石冠', en: 'Basalt Crown' } }
+      { x: 0.50, y: 1865, w: 140, h: 52, type: 'summit', label: { zh: '下棋亭', en: 'Chess Pavilion' } }
     ]
   },
   {
-    id: 9, atlasId: 1, fragIdx: 3, isBoss: false, introCard: null,
-    waveRole: 'peak',
-    ahaMoment: '面对深红极脆岩，打上钉子就要毫不犹豫完成起跳！',
-    name: { zh: '绝命窄石', en: 'Razor Spire' },
-    displayMeters: 540, worldHeight: 2260,
-    maxHearts: 3, startPitons: 10, sweepSpeed: 1.46, barSpeed: 1.24, palette: PAL_CH2,
-    updrafts: [
-      { yMin: 1400, yMax: 1800 }
-    ],
+    id: 9, atlasId: 1, fragIdx: 3, isBoss: false, introCard: null, waveRole: 'peak',
+    name: { zh: '鹞子翻身', en: 'Hawk Cliff' }, displayMeters: 2050, worldHeight: 2260,
+    maxHearts: 3, startPitons: 10, sweepSpeed: 1.44, barSpeed: 1.22, palette: P1, snow: false,
+    updrafts: [{ yMin: 1400, yMax: 1800 }],
     rocks: [
-      { x: 0.50, y: 120, w: 120, h: 46, type: 'camp', label: { zh: '火山山门', en: 'Crater Gate' } },
+      { x: 0.50, y: 120, w: 120, h: 46, type: 'camp', label: { zh: '绝壁起点', en: 'Cliff Gate' } },
       { x: 0.72, y: 275, w: 68, h: 38, type: 'small' },
       { x: 0.28, y: 455, w: 88, h: 44, type: 'crack2' },
       { x: 0.72, y: 645, w: 68, h: 38, type: 'small' },
-      { x: 0.50, y: 840, w: 86, h: 44, type: 'moving', moveAmp: 90, moveSpeed: 1.50 },
+      { x: 0.50, y: 840, w: 86, h: 44, type: 'moving', moveAmp: 88, moveSpeed: 1.48 },
       { x: 0.50, y: 1030, w: 128, h: 48, type: 'camp', label: { zh: '半山营地', en: 'Mid Camp' } },
       { x: 0.26, y: 1225, w: 88, h: 44, type: 'crack2' },
       { x: 0.74, y: 1465, w: 68, h: 38, type: 'small' },
-      { x: 0.50, y: 1680, w: 86, h: 44, type: 'moving', moveAmp: 92, moveSpeed: 1.58 },
+      { x: 0.50, y: 1680, w: 86, h: 44, type: 'moving', moveAmp: 90, moveSpeed: 1.54 },
       { x: 0.28, y: 1895, w: 88, h: 44, type: 'crack3' },
-      { x: 0.50, y: 2100, w: 140, h: 52, type: 'summit', label: { zh: '赤霞前哨', en: 'Ember Outpost' } }
+      { x: 0.50, y: 2100, w: 140, h: 52, type: 'summit', label: { zh: '东峰云台', en: 'East Terrace' } }
     ]
   },
   {
-    id: 10, atlasId: 1, fragIdx: 4, isBoss: true, introCard: null,
-    waveRole: 'boss',
-    ahaMoment: '合理选营地强化 + 借热气流，终于拼齐第二张完整名峰图鉴！',
-    name: { zh: '巅峰 · 乞力马扎罗', en: 'BOSS · Kilimanjaro' },
-    displayMeters: 5895, worldHeight: 2760,
-    maxHearts: 3, startPitons: 12, sweepSpeed: 1.52, barSpeed: 1.32, palette: PAL_CH2,
-    updrafts: [
-      { yMin: 560, yMax: 920 },
-      { yMin: 2100, yMax: 2520 }
-    ],
+    id: 10, atlasId: 1, fragIdx: 4, isBoss: true, introCard: null, waveRole: 'boss',
+    name: { zh: '巅峰 · 华山南峰', en: 'BOSS · Mt. Hua Peak' }, displayMeters: 2154, worldHeight: 2760,
+    maxHearts: 3, startPitons: 12, sweepSpeed: 1.48, barSpeed: 1.28, palette: P1, snow: false,
+    updrafts: [{ yMin: 560, yMax: 920 }, { yMin: 2100, yMax: 2520 }],
     rocks: [
-      { x: 0.50, y: 120, w: 124, h: 46, type: 'camp', label: { zh: '火山大本营', en: 'Base Camp' } },
+      { x: 0.50, y: 120, w: 124, h: 46, type: 'camp', label: { zh: '西岳大本营', en: 'Base Camp' } },
       { x: 0.26, y: 280, w: 88, h: 44, type: 'crack1' },
-      { x: 0.50, y: 460, w: 86, h: 44, type: 'moving', moveAmp: 90, moveSpeed: 1.48 },
+      { x: 0.50, y: 460, w: 86, h: 44, type: 'moving', moveAmp: 88, moveSpeed: 1.45 },
       { x: 0.74, y: 650, w: 68, h: 38, type: 'small' },
       { x: 0.26, y: 860, w: 88, h: 44, type: 'crack2' },
       { x: 0.50, y: 1050, w: 128, h: 48, type: 'camp', label: { zh: '一号营地', en: 'Camp I' } },
       { x: 0.74, y: 1255, w: 88, h: 44, type: 'crack2' },
       { x: 0.26, y: 1500, w: 88, h: 46, type: 'rock' },
-      { x: 0.50, y: 1705, w: 86, h: 44, type: 'moving', moveAmp: 94, moveSpeed: 1.60 },
-      { x: 0.50, y: 1900, w: 128, h: 48, type: 'camp', label: { zh: '火山口营地', en: 'Crater Camp' } },
+      { x: 0.50, y: 1705, w: 86, h: 44, type: 'moving', moveAmp: 92, moveSpeed: 1.56 },
+      { x: 0.50, y: 1900, w: 128, h: 48, type: 'camp', label: { zh: '冲顶营地', en: 'Summit Camp' } },
       { x: 0.26, y: 2095, w: 68, h: 38, type: 'small' },
       { x: 0.74, y: 2335, w: 88, h: 44, type: 'crack3' },
-      { x: 0.50, y: 2580, w: 152, h: 56, type: 'summit', label: { zh: '乞力马扎罗之巅', en: 'Kilimanjaro Peak' } }
+      { x: 0.50, y: 2580, w: 152, h: 56, type: 'summit', label: { zh: '华山落雁峰', en: 'Mt. Hua Summit' } }
+    ]
+  },
+
+  // ================= 第 3 章：马特洪峰 · 阿尔卑斯尖峰（4478米 · 冰川风雪） =================
+  {
+    id: 11, atlasId: 2, fragIdx: 0, isBoss: false, introCard: 'frost', waveRole: 'breather',
+    name: { zh: '冰谷雪坡', en: 'Glacier Approach' }, displayMeters: 2800, worldHeight: 1860,
+    maxHearts: 3, startPitons: 11, sweepSpeed: 1.32, barSpeed: 1.12, palette: P2, updrafts: [], snow: true,
+    rocks: [
+      { x: 0.50, y: 120, w: 120, h: 46, type: 'camp', label: { zh: '策马特雪村', en: 'Zermatt Base' } },
+      { x: 0.30, y: 265, w: 92, h: 46, type: 'rock' },
+      { x: 0.68, y: 420, w: 72, h: 40, type: 'small' },
+      { x: 0.50, y: 590, w: 90, h: 44, type: 'moving', moveAmp: 82, moveSpeed: 1.32 },
+      { x: 0.30, y: 760, w: 92, h: 46, type: 'rock' },
+      { x: 0.50, y: 930, w: 128, h: 48, type: 'camp', label: { zh: '冰川营地', en: 'Glacier Camp' } },
+      { x: 0.72, y: 1105, w: 72, h: 40, type: 'small' },
+      { x: 0.30, y: 1295, w: 92, h: 46, type: 'crack1' },
+      { x: 0.68, y: 1495, w: 92, h: 46, type: 'rock' },
+      { x: 0.50, y: 1690, w: 140, h: 52, type: 'summit', label: { zh: '冰脊木屋', en: 'Hornli Hut' } }
+    ]
+  },
+  {
+    id: 12, atlasId: 2, fragIdx: 1, isBoss: false, introCard: null, waveRole: 'peak',
+    name: { zh: '寒刃冰壁', en: 'Frost Blade' }, displayMeters: 3250, worldHeight: 2100,
+    maxHearts: 3, startPitons: 11, sweepSpeed: 1.44, barSpeed: 1.22, palette: P2, updrafts: [], snow: true,
+    rocks: [
+      { x: 0.50, y: 120, w: 120, h: 46, type: 'camp', label: { zh: '冰壁起点', en: 'Ice Base' } },
+      { x: 0.72, y: 275, w: 90, h: 44, type: 'crack2' },
+      { x: 0.28, y: 455, w: 90, h: 44, type: 'crack1' },
+      { x: 0.50, y: 635, w: 88, h: 44, type: 'moving', moveAmp: 88, moveSpeed: 1.48 },
+      { x: 0.72, y: 815, w: 68, h: 38, type: 'small' },
+      { x: 0.50, y: 995, w: 128, h: 48, type: 'camp', label: { zh: '半山营地', en: 'Mid Camp' } },
+      { x: 0.26, y: 1185, w: 90, h: 44, type: 'crack2' },
+      { x: 0.74, y: 1445, w: 90, h: 44, type: 'rock' },
+      { x: 0.30, y: 1675, w: 90, h: 44, type: 'crack2' },
+      { x: 0.50, y: 1925, w: 140, h: 52, type: 'summit', label: { zh: '索尔维石屋', en: 'Solvay Shelter' } }
+    ]
+  },
+  {
+    id: 13, atlasId: 2, fragIdx: 2, isBoss: false, introCard: null, waveRole: 'breather',
+    name: { zh: '星月冰桥', en: 'Starlit Drift' }, displayMeters: 3680, worldHeight: 2040,
+    maxHearts: 3, startPitons: 12, sweepSpeed: 1.36, barSpeed: 1.15, palette: P2, updrafts: [], snow: true,
+    rocks: [
+      { x: 0.50, y: 120, w: 120, h: 46, type: 'camp', label: { zh: '月光冰台', en: 'Moon Ledge' } },
+      { x: 0.50, y: 285, w: 92, h: 44, type: 'moving', moveAmp: 86, moveSpeed: 1.38 },
+      { x: 0.28, y: 460, w: 72, h: 40, type: 'small' },
+      { x: 0.72, y: 635, w: 72, h: 40, type: 'small' },
+      { x: 0.50, y: 815, w: 92, h: 44, type: 'moving', moveAmp: 88, moveSpeed: 1.44 },
+      { x: 0.50, y: 995, w: 128, h: 48, type: 'camp', label: { zh: '半山营地', en: 'Mid Camp' } },
+      { x: 0.28, y: 1175, w: 72, h: 40, type: 'small' },
+      { x: 0.50, y: 1365, w: 92, h: 44, type: 'moving', moveAmp: 90, moveSpeed: 1.48 },
+      { x: 0.72, y: 1560, w: 72, h: 40, type: 'small' },
+      { x: 0.50, y: 1865, w: 140, h: 52, type: 'summit', label: { zh: '星月雪台', en: 'Star Terrace' } }
+    ]
+  },
+  {
+    id: 14, atlasId: 2, fragIdx: 3, isBoss: false, introCard: null, waveRole: 'peak',
+    name: { zh: '雪檐绝壁', en: 'Cornice Wall' }, displayMeters: 4100, worldHeight: 2300,
+    maxHearts: 3, startPitons: 11, sweepSpeed: 1.48, barSpeed: 1.26, palette: P2, updrafts: [], snow: true,
+    rocks: [
+      { x: 0.50, y: 120, w: 120, h: 46, type: 'camp', label: { zh: '雪檐山门', en: 'Cornice Gate' } },
+      { x: 0.26, y: 280, w: 88, h: 44, type: 'crack2' },
+      { x: 0.72, y: 465, w: 68, h: 38, type: 'small' },
+      { x: 0.50, y: 655, w: 86, h: 44, type: 'moving', moveAmp: 92, moveSpeed: 1.54 },
+      { x: 0.28, y: 855, w: 88, h: 44, type: 'crack2' },
+      { x: 0.50, y: 1050, w: 128, h: 48, type: 'camp', label: { zh: '半山营地', en: 'Mid Camp' } },
+      { x: 0.74, y: 1250, w: 88, h: 44, type: 'crack3' },
+      { x: 0.26, y: 1510, w: 88, h: 44, type: 'rock' },
+      { x: 0.50, y: 1715, w: 86, h: 44, type: 'moving', moveAmp: 94, moveSpeed: 1.60 },
+      { x: 0.72, y: 1930, w: 88, h: 44, type: 'crack2' },
+      { x: 0.50, y: 2135, w: 140, h: 52, type: 'summit', label: { zh: '尖峰肩脊', en: 'Shoulder Ridge' } }
+    ]
+  },
+  {
+    id: 15, atlasId: 2, fragIdx: 4, isBoss: true, introCard: null, waveRole: 'boss',
+    name: { zh: '巅峰 · 马特洪尖顶', en: 'BOSS · Matterhorn' }, displayMeters: 4478, worldHeight: 2800,
+    maxHearts: 3, startPitons: 13, sweepSpeed: 1.52, barSpeed: 1.32, palette: P2, updrafts: [], snow: true,
+    rocks: [
+      { x: 0.50, y: 120, w: 124, h: 46, type: 'camp', label: { zh: '雪峰大本营', en: 'Alpine Base' } },
+      { x: 0.26, y: 280, w: 88, h: 44, type: 'crack1' },
+      { x: 0.50, y: 460, w: 86, h: 44, type: 'moving', moveAmp: 90, moveSpeed: 1.50 },
+      { x: 0.74, y: 650, w: 68, h: 38, type: 'small' },
+      { x: 0.26, y: 860, w: 88, h: 44, type: 'crack2' },
+      { x: 0.50, y: 1055, w: 128, h: 48, type: 'camp', label: { zh: '一号营地', en: 'Camp I' } },
+      { x: 0.74, y: 1265, w: 88, h: 44, type: 'crack2' },
+      { x: 0.26, y: 1525, w: 88, h: 46, type: 'rock' },
+      { x: 0.50, y: 1735, w: 86, h: 44, type: 'moving', moveAmp: 94, moveSpeed: 1.62 },
+      { x: 0.50, y: 1935, w: 128, h: 48, type: 'camp', label: { zh: '冲顶营地', en: 'Summit Camp' } },
+      { x: 0.26, y: 2135, w: 68, h: 38, type: 'small' },
+      { x: 0.74, y: 2380, w: 88, h: 44, type: 'crack3' },
+      { x: 0.50, y: 2620, w: 152, h: 56, type: 'summit', label: { zh: '马特洪峰之巅', en: 'Matterhorn Peak' } }
+    ]
+  },
+
+  // ================= 第 4 章：珠穆朗玛 · 世界之巅（8848米 · 终极压轴！） =================
+  {
+    id: 16, atlasId: 3, fragIdx: 0, isBoss: false, introCard: null, waveRole: 'breather',
+    name: { zh: '昆布冰瀑', en: 'Khumbu Icefall' }, displayMeters: 5400, worldHeight: 1920,
+    maxHearts: 3, startPitons: 12, sweepSpeed: 1.38, barSpeed: 1.16, palette: P3, snow: true,
+    updrafts: [{ yMin: 420, yMax: 840 }, { yMin: 1220, yMax: 1620 }],
+    rocks: [
+      { x: 0.50, y: 120, w: 124, h: 46, type: 'camp', label: { zh: '珠峰大本营', en: 'Everest Base' } },
+      { x: 0.70, y: 270, w: 92, h: 46, type: 'rock' },
+      { x: 0.30, y: 455, w: 90, h: 46, type: 'crack1' },
+      { x: 0.70, y: 655, w: 72, h: 40, type: 'small' },
+      { x: 0.50, y: 860, w: 128, h: 48, type: 'camp', label: { zh: '一号营地', en: 'Camp I' } },
+      { x: 0.28, y: 1045, w: 90, h: 46, type: 'rock' },
+      { x: 0.72, y: 1275, w: 90, h: 46, type: 'crack1' },
+      { x: 0.30, y: 1505, w: 72, h: 40, type: 'small' },
+      { x: 0.50, y: 1750, w: 144, h: 52, type: 'summit', label: { zh: '西库姆冰谷', en: 'Western Cwm' } }
+    ]
+  },
+  {
+    id: 17, atlasId: 3, fragIdx: 1, isBoss: false, introCard: null, waveRole: 'peak',
+    name: { zh: '洛子冰壁', en: 'Lhotse Face' }, displayMeters: 6500, worldHeight: 2220,
+    maxHearts: 3, startPitons: 11, sweepSpeed: 1.50, barSpeed: 1.28, palette: P3, snow: true,
+    updrafts: [{ yMin: 1320, yMax: 1720 }],
+    rocks: [
+      { x: 0.50, y: 120, w: 120, h: 46, type: 'camp', label: { zh: '二号营地', en: 'Camp II' } },
+      { x: 0.28, y: 280, w: 88, h: 44, type: 'crack2' },
+      { x: 0.72, y: 465, w: 88, h: 44, type: 'crack2' },
+      { x: 0.50, y: 655, w: 86, h: 44, type: 'moving', moveAmp: 92, moveSpeed: 1.54 },
+      { x: 0.28, y: 845, w: 68, h: 38, type: 'small' },
+      { x: 0.50, y: 1035, w: 128, h: 48, type: 'camp', label: { zh: '三号营地', en: 'Camp III' } },
+      { x: 0.74, y: 1230, w: 88, h: 44, type: 'crack3' },
+      { x: 0.26, y: 1495, w: 90, h: 46, type: 'rock' },
+      { x: 0.70, y: 1745, w: 88, h: 44, type: 'crack2' },
+      { x: 0.50, y: 2040, w: 144, h: 52, type: 'summit', label: { zh: '黄带岩壁', en: 'Yellow Band' } }
+    ]
+  },
+  {
+    id: 18, atlasId: 3, fragIdx: 2, isBoss: false, introCard: null, waveRole: 'breather',
+    name: { zh: '风马云海', en: 'Prayer Flag Sea' }, displayMeters: 7400, worldHeight: 2120,
+    maxHearts: 3, startPitons: 12, sweepSpeed: 1.40, barSpeed: 1.18, palette: P3, snow: true,
+    updrafts: [{ yMin: 520, yMax: 960 }, { yMin: 1380, yMax: 1800 }],
+    rocks: [
+      { x: 0.50, y: 120, w: 120, h: 46, type: 'camp', label: { zh: '云海平台', en: 'Cloud Ledge' } },
+      { x: 0.50, y: 290, w: 92, h: 44, type: 'moving', moveAmp: 88, moveSpeed: 1.42 },
+      { x: 0.28, y: 470, w: 72, h: 40, type: 'small' },
+      { x: 0.50, y: 660, w: 92, h: 44, type: 'moving', moveAmp: 90, moveSpeed: 1.48 },
+      { x: 0.72, y: 845, w: 72, h: 40, type: 'small' },
+      { x: 0.50, y: 1030, w: 128, h: 48, type: 'camp', label: { zh: '南坳营地', en: 'South Col' } },
+      { x: 0.28, y: 1215, w: 90, h: 46, type: 'rock' },
+      { x: 0.50, y: 1420, w: 92, h: 44, type: 'moving', moveAmp: 92, moveSpeed: 1.52 },
+      { x: 0.72, y: 1625, w: 72, h: 40, type: 'small' },
+      { x: 0.50, y: 1935, w: 144, h: 52, type: 'summit', label: { zh: '阳台哨所', en: 'The Balcony' } }
+    ]
+  },
+  {
+    id: 19, atlasId: 3, fragIdx: 3, isBoss: false, introCard: null, waveRole: 'peak',
+    name: { zh: '希拉里台阶', en: 'Hillary Step' }, displayMeters: 8400, worldHeight: 2380,
+    maxHearts: 3, startPitons: 11, sweepSpeed: 1.54, barSpeed: 1.32, palette: P3, snow: true,
+    updrafts: [{ yMin: 1450, yMax: 1860 }],
+    rocks: [
+      { x: 0.50, y: 120, w: 120, h: 46, type: 'camp', label: { zh: '四号营地', en: 'Camp IV' } },
+      { x: 0.72, y: 280, w: 68, h: 38, type: 'small' },
+      { x: 0.28, y: 465, w: 88, h: 44, type: 'crack2' },
+      { x: 0.72, y: 665, w: 88, h: 44, type: 'crack3' },
+      { x: 0.50, y: 865, w: 86, h: 44, type: 'moving', moveAmp: 94, moveSpeed: 1.60 },
+      { x: 0.50, y: 1065, w: 128, h: 48, type: 'camp', label: { zh: '南峰营地', en: 'South Summit' } },
+      { x: 0.26, y: 1265, w: 88, h: 44, type: 'crack2' },
+      { x: 0.74, y: 1525, w: 68, h: 38, type: 'small' },
+      { x: 0.50, y: 1745, w: 86, h: 44, type: 'moving', moveAmp: 96, moveSpeed: 1.66 },
+      { x: 0.28, y: 1975, w: 88, h: 44, type: 'crack3' },
+      { x: 0.50, y: 2210, w: 144, h: 52, type: 'summit', label: { zh: '台阶之巅', en: 'Step Crest' } }
+    ]
+  },
+  {
+    id: 20, atlasId: 3, fragIdx: 4, isBoss: true, introCard: null, waveRole: 'boss',
+    name: { zh: '终极巅峰 · 珠穆朗玛', en: 'FINAL BOSS · Everest' }, displayMeters: 8848, worldHeight: 2920,
+    maxHearts: 3, startPitons: 13, sweepSpeed: 1.58, barSpeed: 1.36, palette: P3, snow: true,
+    updrafts: [{ yMin: 580, yMax: 960 }, { yMin: 2150, yMax: 2620 }],
+    rocks: [
+      { x: 0.50, y: 120, w: 124, h: 46, type: 'camp', label: { zh: '冲顶大本营', en: 'Summit Base' } },
+      { x: 0.26, y: 285, w: 88, h: 44, type: 'crack2' },
+      { x: 0.50, y: 470, w: 86, h: 44, type: 'moving', moveAmp: 92, moveSpeed: 1.56 },
+      { x: 0.74, y: 665, w: 68, h: 38, type: 'small' },
+      { x: 0.26, y: 880, w: 88, h: 44, type: 'crack2' },
+      { x: 0.50, y: 1085, w: 128, h: 48, type: 'camp', label: { zh: '一号冲顶营', en: 'Ridge Camp I' } },
+      { x: 0.74, y: 1295, w: 88, h: 44, type: 'crack3' },
+      { x: 0.26, y: 1560, w: 88, h: 46, type: 'rock' },
+      { x: 0.50, y: 1775, w: 86, h: 44, type: 'moving', moveAmp: 96, moveSpeed: 1.68 },
+      { x: 0.50, y: 1985, w: 128, h: 48, type: 'camp', label: { zh: '日照金顶营', en: 'Golden Camp' } },
+      { x: 0.26, y: 2190, w: 68, h: 38, type: 'small' },
+      { x: 0.74, y: 2445, w: 88, h: 44, type: 'crack3' },
+      { x: 0.50, y: 2740, w: 156, h: 58, type: 'summit', label: { zh: '世界之巅 · 珠穆朗玛', en: 'Top of the World' } }
     ]
   }
 ];
