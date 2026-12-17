@@ -1104,6 +1104,10 @@ class ClimbingGame {
     // Custom bespoke Yume-style vector title logo (exact 4 Chinese chars for WeChat compliance!)
     this.drawCoverTitleLogo(ctx, W, H * 0.165);
 
+    // Explicitly set centered alignment for all homepage UI cards & buttons
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'alphabetic';
+
     // Stage Selector Card
     const lv = this.levels[this.currentLevelIdx];
     const cardW = 316, cardH = 66;
