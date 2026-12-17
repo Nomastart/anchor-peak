@@ -168,7 +168,7 @@ class ClimbingGame {
     this.coverImg = wx.createImage();
     this.coverLoaded = false;
     this.coverImg.onload = () => { this.coverLoaded = true; };
-    this.coverImg.src = 'assets/cover.jpg';
+    this.coverImg.src = this.lang === 'en' ? 'assets/cover_en.jpg' : 'assets/cover.jpg';
 
     // Preload the 4 real illustrated Mountain Atlas images!
     this.atlasImages = this.atlasPeaks.map((a) => {
@@ -1093,7 +1093,7 @@ class ClimbingGame {
       const imgRatio = this.coverImg.width / this.coverImg.height;
       const scrRatio = W / H;
       let dw = W, dh = H, dx = 0, dy = 0;
-      if (scrRatio > imgRatio) { dh = W / imgRatio; dy = (H - dh) * 0.45; }
+      if (scrRatio > imgRatio) { dh = W / imgRatio; dy = (H - dh) * 0.16; }
       else { dw = H * imgRatio; dx = (W - dw) * 0.5; }
       ctx.drawImage(this.coverImg, dx, dy, dw, dh);
     } else {
@@ -1101,8 +1101,11 @@ class ClimbingGame {
       ctx.fillRect(0, 0, W, H);
     }
 
-    // Custom bespoke Yume-style vector title logo (exact 4 Chinese chars for WeChat compliance!)
-    this.drawCoverTitleLogo(ctx, W, H * 0.165);
+    // In 'zh' mode, the bespoke "一钉登顶" artwork is baked right into assets/cover.jpg!
+    // Only draw vector title in 'en' mode (over clean cover_en.jpg).
+    if (this.lang === 'en') {
+      this.drawCoverTitleLogo(ctx, W, H * 0.165);
+    }
 
     // Explicitly set centered alignment for all homepage UI cards & buttons
     ctx.textAlign = 'center';
