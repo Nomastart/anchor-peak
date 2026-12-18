@@ -110,11 +110,12 @@
     };
   </script>
   <script src="js/levels.js"></script>
+  <script src="js/audio.js"></script>
   <script src="js/engine.js"></script>
   <script>
     new window.ClimbingGame(
       canvas, window.LEVELS, window.ROPE_TIERS, window.CAMP_UPGRADES,
-      window.ATLAS_PEAKS, window.MECHANIC_CARDS
+      window.ATLAS_PEAKS, window.MECHANIC_CARDS, new window.SoundManager()
     );
   </script>
 </body>

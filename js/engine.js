@@ -73,7 +73,7 @@ const STRINGS = {
   };
 
 class ClimbingGame {
-  constructor(canvas, levels, ropeTiers, campUpgrades, atlasPeaks, mechanicCards, options) {
+  constructor(canvas, levels, ropeTiers, campUpgrades, atlasPeaks, mechanicCards, sfx) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
     this.levels = levels;
@@ -81,6 +81,7 @@ class ClimbingGame {
     this.campUpgrades = campUpgrades;
     this.atlasPeaks = atlasPeaks || [];
     this.mechanicCards = mechanicCards || {};
+    this.sfx = sfx || { playShoot() {}, playEmbed() {}, playLeap() {}, playMiss() {}, playCrackBreak() {}, playUpgrade() {}, playVictory() {} };
     this.t = STRINGS;
 
     const sys = wx.getSystemInfoSync();
@@ -472,6 +473,7 @@ class ClimbingGame {
             this.trackEvent('camp_pick', { level_id: this.level.id, pick: 'all_3_ad' });
             this.state = 'playing';
             this.phase = 'aim_sweep';
+            this.sfx.playUpgrade();
             this.addToast(this.t.toastAllUpgrades, LOGICAL_W / 2, this.logicalH * 0.26);
           });
           return;
@@ -484,6 +486,7 @@ class ClimbingGame {
             this.trackEvent('camp_pick', { level_id: this.level.id, pick: upg.id });
             this.state = 'playing';
             this.phase = 'aim_sweep';
+            this.sfx.playUpgrade();
             this.addToast(this.t.toastUpgrade(this.L(upg.title)), LOGICAL_W / 2, this.logicalH * 0.26);
             return;
           }
@@ -611,6 +614,7 @@ class ClimbingGame {
       twang: 0
     };
     this.player.facing = this.sweepAngle >= 0 ? 1 : -1;
+    this.sfx.playShoot();
   }
 
   embedRopeInRock(rock) {
@@ -647,6 +651,7 @@ class ClimbingGame {
     rp.updraftBoosted = updraftBoosted;
 
     this.spawnSparks(rp.x, rp.y, 14);
+    this.sfx.playEmbed(rock.type === 'small');
     this.startTimingBar(rp);
   }
 
@@ -695,6 +700,7 @@ class ClimbingGame {
         isPerfect
       };
       this.spawnSparks(p.x, p.y, 6);
+      this.sfx.playLeap(isPerfect, this.combo);
       if (isPerfect) {
         this.addToast(this.t.toastPerfect(this.combo), LOGICAL_W / 2, this.logicalH * 0.26);
       }
@@ -704,6 +710,7 @@ class ClimbingGame {
       this.trackEvent('step_miss', { level_id: this.level.id, tier: rp.tier.id, rock_id: rp.hitRock.id });
       this.phase = 'miss_recoil';
       this.spawnSparks((p.x + rp.x) / 2, (p.y + rp.y) / 2, 12);
+      this.sfx.playMiss();
       this.leap = {
         fromX: p.x, fromY: p.y,
         toX: p.x + (rp.x - p.x) * 0.26,
@@ -720,6 +727,7 @@ class ClimbingGame {
     rock.crackTimer = 0;
     rock.respawnTimer = 3.5;
     this.spawnRockShatter(rock.x, rock.y, 16);
+    this.sfx.playCrackBreak();
 
     if (this.activeRope && this.activeRope.hitRock === rock && this.phase === 'timing_bar') {
       this.activeRope = null;
@@ -954,6 +962,7 @@ class ClimbingGame {
           this.justCompletedAtlas = (newCount >= 5 && prevCount < 5);
           this.trackEvent('level_win', { level_id: this.level.id, jumps: this.totalJumps });
           this.state = 'victory';
+          this.sfx.playVictory();
           this.spawnSparks(landedRock.x, landedRock.y + 45, 36);
         } else if (landedRock.type === 'camp' && !landedRock.campUsed) {
           landedRock.campUsed = true;

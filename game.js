@@ -1,6 +1,7 @@
 // WeChat Mini Game entry point
 const { LEVELS, ROPE_TIERS, CAMP_UPGRADES, ATLAS_PEAKS, MECHANIC_CARDS } = require('./js/levels.js');
 const { ClimbingGame } = require('./js/engine.js');
+const { SoundManager } = require('./js/audio.js');
 
 const canvas = wx.createCanvas();
 const ctx = canvas.getContext('2d');
@@ -21,4 +22,4 @@ if (ctx && typeof ctx.roundRect !== 'function') {
 }
 
 // 一钉登顶微信小游戏入口
-new ClimbingGame(canvas, LEVELS, ROPE_TIERS, CAMP_UPGRADES, ATLAS_PEAKS, MECHANIC_CARDS);
+new ClimbingGame(canvas, LEVELS, ROPE_TIERS, CAMP_UPGRADES, ATLAS_PEAKS, MECHANIC_CARDS, new SoundManager());
