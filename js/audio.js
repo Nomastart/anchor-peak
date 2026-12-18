@@ -134,7 +134,11 @@ class SoundManager {
       this.windNodes = null;
     }
     if (this.mp3Bgm) {
-      try { this.mp3Bgm.stop(); } catch (e) {}
+      try {
+        if (typeof this.mp3Bgm.stop === 'function') this.mp3Bgm.stop();
+        else if (typeof this.mp3Bgm.pause === 'function') this.mp3Bgm.pause();
+        if (typeof this.mp3Bgm.destroy === 'function') this.mp3Bgm.destroy();
+      } catch (e) {}
       this.mp3Bgm = null;
       this.usingMp3ForPeak = -1;
     }
@@ -192,79 +196,52 @@ class SoundManager {
     } catch (e) {}
   }
 
-  // Per-peak generative minimalist music (or plays assets/bgm_<id>.mp3 if supplied!)
+  // Play bespoke per-peak Flow Music track (assets/bgm_0.m4a .. bgm_3.m4a) on both WeChat & Browser!
   startPeakMusic(theme) {
     if (this.bgmTimer) {
       clearInterval(this.bgmTimer);
       this.bgmTimer = null;
     }
-    if (this.mp3Bgm && this.usingMp3ForPeak !== theme.id) {
-      try { this.mp3Bgm.stop(); } catch (e) {}
+    if (this.mp3Bgm && this.usingMp3ForPeak === theme.id) {
+      return;
+    }
+    if (this.mp3Bgm) {
+      try {
+        if (typeof this.mp3Bgm.stop === 'function') this.mp3Bgm.stop();
+        else if (typeof this.mp3Bgm.pause === 'function') this.mp3Bgm.pause();
+        if (typeof this.mp3Bgm.destroy === 'function') this.mp3Bgm.destroy();
+      } catch (e) {}
       this.mp3Bgm = null;
       this.usingMp3ForPeak = -1;
     }
 
-    // Try optional per-peak Flow Music MP3 in WeChat (assets/bgm_0.mp3 .. bgm_3.mp3)
-    let startedMp3 = false;
-    try {
-      if (typeof wx !== 'undefined' && typeof wx.createInnerAudioContext === 'function') {
+    const srcPath = `assets/bgm_${theme.id}.m4a`;
+    this.usingMp3ForPeak = theme.id;
+
+    // 1. WeChat Mini Game native InnerAudioContext
+    if (typeof wx !== 'undefined' && typeof wx.createInnerAudioContext === 'function') {
+      try {
         const audio = wx.createInnerAudioContext();
-        audio.src = `assets/bgm_${theme.id}.mp3`;
+        audio.src = srcPath;
         audio.loop = true;
-        audio.volume = 0.42;
-        audio.onPlay(() => {
-          this.usingMp3ForPeak = theme.id;
-          if (this.bgmTimer) { clearInterval(this.bgmTimer); this.bgmTimer = null; }
-        });
-        audio.onError(() => { /* fallback smoothly to procedural music below */ });
+        audio.volume = 0.55;
+        audio.onError(() => { this.usingMp3ForPeak = -1; });
         audio.play();
         this.mp3Bgm = audio;
-        startedMp3 = false; // keep procedural running until onPlay confirms mp3 exists
-      }
-    } catch (e) {}
+        return;
+      } catch (e) {}
+    }
 
-    if (!startedMp3) {
-      this.bgmStep = 0;
-      const playStep = () => {
-        if (this.muted || !this.ambientStarted || this.usingMp3ForPeak === theme.id) return;
-        const step = this.bgmStep++;
-        const scale = theme.scale;
-
-        // Every 8 steps, swell warm/deep pad chord matching the mountain's mood
-        if (step % 8 === 0) {
-          for (const f of theme.padChord) {
-            this.playSoftPad(f, (theme.stepMs / 1000) * 7.5, theme.padVol);
-          }
-        }
-
-        // Melodic motif tailored to each peak (leaves calm breathing rests!)
-        const pattern = theme.tropicalPluck
-          ? [0, 2, 4, -1, 5, 3, 4, 1, 2, 5, 6, -1, 4, 2, 0, -1] // warm bouncy marimba groove
-          : (theme.crystalline
-            ? [0, -1, 4, 6, -1, 5, 2, -1, 7, -1, 4, 3, -1, 1, -1, -1] // sparse alpine sparkle
-            : (theme.sacred
-              ? [0, -1, -1, 4, -1, 5, -1, -1, 7, -1, 4, -1, 2, -1, 0, -1] // solemn Everest horizon
-              : [0, 2, -1, 4, 5, -1, 3, 2, 4, -1, 6, 5, 4, -1, 2, -1])); // serene Mt. Tai pentatonic
-
-        const noteIdx = pattern[step % pattern.length];
-        if (noteIdx >= 0) {
-          const freq = scale[noteIdx % scale.length];
-          this.playTone(freq, theme.leadDecay, theme.leadType, theme.leadVol, 0);
-          if (theme.crystalline) {
-            // Icy octave shimmer
-            this.playTone(freq * 2, theme.leadDecay * 0.7, 'sine', theme.leadVol * 0.35, 0.02);
-          } else if (theme.tropicalPluck) {
-            // Warm wooden marimba overtone
-            this.playTone(freq * 2, 0.14, 'triangle', theme.leadVol * 0.28, 0);
-          } else if (theme.sacred) {
-            // Fifth resonance
-            this.playTone(freq * 1.5, theme.leadDecay * 0.85, 'sine', theme.leadVol * 0.3, 0.04);
-          }
-        }
-      };
-
-      playStep();
-      this.bgmTimer = setInterval(playStep, theme.stepMs);
+    // 2. Browser preview native HTML5 Audio
+    if (typeof Audio !== 'undefined') {
+      try {
+        const audio = new Audio(srcPath);
+        audio.loop = true;
+        audio.volume = 0.55;
+        audio.play().catch(() => {});
+        this.mp3Bgm = audio;
+        return;
+      } catch (e) {}
     }
   }
 
