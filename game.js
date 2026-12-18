@@ -20,5 +20,5 @@ if (ctx && typeof ctx.roundRect !== 'function') {
   };
 }
 
-// WeChat build strictly uses pure Chinese UI ('zh') for review compliance
-new ClimbingGame(canvas, LEVELS, ROPE_TIERS, CAMP_UPGRADES, ATLAS_PEAKS, MECHANIC_CARDS, { lang: 'zh' });
+// 一钉登顶微信小游戏入口
+new ClimbingGame(canvas, LEVELS, ROPE_TIERS, CAMP_UPGRADES, ATLAS_PEAKS, MECHANIC_CARDS);

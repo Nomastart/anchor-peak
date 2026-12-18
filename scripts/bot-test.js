@@ -10,19 +10,19 @@ const LOGICAL_W = 390;
 const SWEEP_MAX_ANGLE = 1.28;
 const RUNS_PER_LEVEL = 400;
 
-// 1. Check WeChat Chinese-only compliance (0 ASCII letters in any zh string!)
+// 1. Check WeChat Chinese-only compliance (0 ASCII letters in any UI string!)
 function auditChineseCompliance() {
   const violations = [];
+  const UI_KEYS = new Set(['label', 'sub', 'name', 'shortName', 'region', 'title', 'desc', 'badge']);
   function scan(obj, keyPath) {
-    if (!obj) return;
-    if (typeof obj === 'object') {
-      if (typeof obj.zh === 'string') {
-        const m = obj.zh.match(/[A-Za-z]+/g);
-        if (m) violations.push(`${keyPath}.zh contains ASCII: "${m.join(', ')}" in "${obj.zh}"`);
-      }
-      for (const k of Object.keys(obj)) {
-        if (k === 'en' || k === 'id' || k === 'icon' || k === 'type' || k === 'palette' || k === 'introCard' || k === 'waveRole') continue;
-        scan(obj[k], `${keyPath}.${k}`);
+    if (!obj || typeof obj !== 'object') return;
+    for (const k of Object.keys(obj)) {
+      const val = obj[k];
+      if (typeof val === 'string' && UI_KEYS.has(k)) {
+        const m = val.match(/[A-Za-z]+/g);
+        if (m) violations.push(`${keyPath}.${k} contains ASCII: "${m.join(', ')}" in "${val}"`);
+      } else if (typeof val === 'object') {
+        scan(val, `${keyPath}.${k}`);
       }
     }
   }
@@ -32,14 +32,14 @@ function auditChineseCompliance() {
   scan(ATLAS_PEAKS, 'ATLAS_PEAKS');
   scan(MECHANIC_CARDS, 'MECHANIC_CARDS');
 
-  // Also scan STRINGS.zh inside js/engine.js
+  // Also scan STRINGS inside js/engine.js
   const engineSrc = fs.readFileSync(path.join(__dirname, '../js/engine.js'), 'utf8');
-  const zhBlockMatch = engineSrc.match(/const STRINGS = \{\s*zh:\s*\{([\s\S]*?)\n  \},\s*en:/);
-  if (zhBlockMatch) {
-    const literals = zhBlockMatch[1].match(/'[^']*'/g) || [];
+  const strBlockMatch = engineSrc.match(/const STRINGS = (\{[\s\S]*?\n  \});/);
+  if (strBlockMatch) {
+    const literals = strBlockMatch[1].match(/'[^']*'/g) || [];
     for (const lit of literals) {
       if (/[A-Za-z]/.test(lit)) {
-        violations.push(`engine.js STRINGS.zh contains ASCII: ${lit}`);
+        violations.push(`engine.js STRINGS contains ASCII: ${lit}`);
       }
     }
   }
@@ -202,7 +202,7 @@ function runSuite() {
     const avgJ = sWins > 0 ? (totalJ / sWins).toFixed(1) : '-';
     casualRates.push(cPct);
     console.log(
-      `${String(lv.id).padStart(2)} | ${lv.waveRole.padEnd(8)} | ${lv.name.zh.padEnd(14)} | ${String(cPct).padStart(10)}% | ${String(sPct).padStart(11)}% | ${String(avgJ).padStart(8)}`
+      `${String(lv.id).padStart(2)} | ${lv.waveRole.padEnd(8)} | ${lv.name.padEnd(14)} | ${String(cPct).padStart(10)}% | ${String(sPct).padStart(11)}% | ${String(avgJ).padStart(8)}`
     );
   }
 

@@ -12,7 +12,6 @@ const ROPE_SHOOT_SPEED = 1180;
 const CRACK_LIMIT = 4.0; // generous 4.0s countdown once a rock starts crumbling!
 
 const STRINGS = {
-  zh: {
     appTitle: '一钉登顶',
     startBtn: '开始攀登',
     atlasBtn: (done, total) => `◆ 山峰图鉴（已拼成 ${done}/${total}）`,
@@ -71,68 +70,7 @@ const STRINGS = {
     failNoPitons: '岩钉已用完',
     failNoHearts: '体力耗尽',
     failCrackHearts: '裂缝岩崩塌，体力耗尽'
-  },
-  en: {
-    appTitle: 'ANCHOR PEAK',
-    startBtn: 'START CLIMB',
-    atlasBtn: (done, total) => `◆ Peak Atlas (${done}/${total} Complete)`,
-    levelTitle: (id, name) => `Stage ${id} · ${name}`,
-    fragCleared: '✓ Fragment Owned',
-    fragBoss: '◆ Final Boss Fragment',
-    fragProgress: (n) => `Fragment ${n}/5`,
-    tapSelect: 'World Map',
-    selectHeader: 'World Peak Expedition Map',
-    fragCount: (n) => `Fragments ${n}/5`,
-    bossTag: 'BOSS',
-    clearedTag: 'Clear',
-    fragTag: 'Frag',
-    backHome: 'Back to Home',
-    atlasHeader: 'World Peak Atlas',
-    atlasSub: 'Collect 5 fragments per chapter to assemble each Peak Card',
-    atlasComplete: '◆ Complete · Tap to View',
-    comingSoon: 'Coming Soon',
-    detailDone: '◆ Full Peak Atlas Assembled · Tap to Return',
-    detailLock: (frags, bossLv) => `${frags}/5 Fragments (Beat Stage ${bossLv} Boss) · Tap to Return`,
-    stageNum: (lv) => `Stage ${lv}`,
-    meterUnit: 'm',
-    pitonsLabel: (n) => `Pins ×${n}`,
-    aimHint: 'Tap above when the sweep line hits a rock to fire',
-    timingPrompt: (tier, pct, boosted) => `${tier} Locked · Zone ${pct}%${boosted ? ' (Updraft!)' : ''} · Tap to Leap`,
-    resPerfect: '◆ PERFECT LEAP!',
-    resGood: 'SOLID LANDING!',
-    resMiss: 'ROPE SLIPPED!',
-    campTitle: 'Mid-Camp · Upgrade',
-    campSub: 'Checkpoint saved! Pick 1 free upgrade:',
-    campAllBtn: 'Watch Ad · Claim All 3 Upgrades',
-    campTag: '◆ Mid-Camp · 3-Pick',
-    smallTag: '+1 Pin',
-    failDefault: 'Climb Halted',
-    failTip: 'Short rope is safer; Long rope clears wide gaps',
-    rescueBtn: 'Watch Ad · Full HP + 5 Pitons',
-    backCampBtn: 'Return to Checkpoint',
-    winAtlas: '◆ FULL PEAK ATLAS ASSEMBLED! ◆',
-    winNormal: '◆ SUMMIT REACHED ◆',
-    winSub: (id, name, frags) => `Cleared Stage ${id} · ${name} (Fragment ${frags}/5)`,
-    nextStageBtn: (id) => `Next: Stage ${id}`,
-    replayFirstBtn: 'Replay Stage 1',
-    viewAtlasBtn: 'View Peak Atlas',
-    gotItBtn: 'Got It, Let\'s Climb',
-    toastMissRope: 'Missed rock! -1 Piton',
-    toastPerfect: (c) => `Perfect Leap! Combo ×${c}`,
-    toastSlip: 'Rope slipped! -1 HP',
-    toastCrackBreak: 'Cracked rock shattered! Piton lost',
-    toastCrackFall: 'Rock crumbled! Back to camp (-1 HP)',
-    toastCrackWarn: 'Cracked rock crumbling — fire fast!',
-    toastSmallBonus: 'Precision landing! +1 Piton',
-    toastUpdraft: 'Thermal Updraft! Wider Green Zone',
-    toastUpgrade: (t) => `Upgraded: ${t}`,
-    toastAllUpgrades: 'All 3 Upgrades Claimed!',
-    toastRescued: 'Full HP + 5 Pitons Restored',
-    failNoPitons: 'Out of Pitons',
-    failNoHearts: 'Out of Stamina',
-    failCrackHearts: 'Rock Crumbled · Out of Stamina'
-  }
-};
+  };
 
 class ClimbingGame {
   constructor(canvas, levels, ropeTiers, campUpgrades, atlasPeaks, mechanicCards, options) {
@@ -143,8 +81,7 @@ class ClimbingGame {
     this.campUpgrades = campUpgrades;
     this.atlasPeaks = atlasPeaks || [];
     this.mechanicCards = mechanicCards || {};
-    this.lang = (options && options.lang === 'en') ? 'en' : 'zh';
-    this.t = STRINGS[this.lang];
+    this.t = STRINGS;
 
     const sys = wx.getSystemInfoSync();
     this.dpr = Math.min(sys.pixelRatio || 2, 3);
@@ -207,9 +144,7 @@ class ClimbingGame {
 
   // Helper to resolve localized field { zh, en } or plain string
   L(val) {
-    if (!val) return '';
-    if (typeof val === 'string') return val;
-    return val[this.lang] || val.zh || '';
+    return typeof val === 'string' ? val : '';
   }
 
   // Lightweight analytics hook (connects to WeChat WeAnalysis wx.reportEvent automatically)
@@ -1101,12 +1036,6 @@ class ClimbingGame {
       ctx.fillRect(0, 0, W, H);
     }
 
-    // In 'zh' mode, the bespoke "一钉登顶" artwork is baked right into assets/cover.jpg!
-    // Only draw vector title in 'en' mode (over clean cover_en.jpg).
-    if (this.lang === 'en') {
-      this.drawCoverTitleLogo(ctx, W, H * 0.165);
-    }
-
     // Explicitly set centered alignment for all homepage UI cards & buttons
     ctx.textAlign = 'center';
     ctx.textBaseline = 'alphabetic';
@@ -1154,175 +1083,6 @@ class ClimbingGame {
     ctx.fillStyle = '#F2D06B';
     ctx.font = '500 14px "PingFang SC", sans-serif';
     ctx.fillText(this.t.atlasBtn(this.getCompletedAtlasCount(), this.atlasPeaks.length), W / 2, atlY + 26);
-  }
-
-  // Bespoke minimalist geometric title emblem for "一钉登顶" / "ANCHOR PEAK"
-  // Features a custom-crafted "钉" where the right radical "丁" is sculpted into a climbing piton with eye-ring & star glint!
-  drawCoverTitleLogo(ctx, W, centerY) {
-    ctx.save();
-    const ink = '#08173D';
-    const ice = '#EAFBF2';
-    const gold = '#F2D06B';
-
-    if (this.lang !== 'zh') {
-      // Minimalist English emblem for YouTube Playables
-      ctx.textAlign = 'center';
-      ctx.fillStyle = ink;
-      ctx.font = '300 34px "Helvetica Neue", "PingFang SC", sans-serif';
-      ctx.fillText(this.t.appTitle, W / 2, centerY);
-      ctx.strokeStyle = ink;
-      ctx.lineWidth = 1.4;
-      ctx.beginPath();
-      ctx.moveTo(W / 2 - 90, centerY + 18);
-      ctx.lineTo(W / 2 - 12, centerY + 18);
-      ctx.moveTo(W / 2 + 12, centerY + 18);
-      ctx.lineTo(W / 2 + 90, centerY + 18);
-      ctx.stroke();
-      this.drawDiamondPiton(ctx, W / 2, centerY + 18, 6, ink);
-      ctx.restore();
-      return;
-    }
-
-    // Subtle geometric mountain-peak crown hairline above the 4 characters
-    ctx.strokeStyle = 'rgba(8, 23, 61, 0.35)';
-    ctx.lineWidth = 1.2;
-    ctx.beginPath();
-    ctx.moveTo(W / 2 - 86, centerY - 38);
-    ctx.lineTo(W / 2 - 18, centerY - 38);
-    ctx.lineTo(W / 2, centerY - 52);
-    ctx.lineTo(W / 2 + 18, centerY - 38);
-    ctx.lineTo(W / 2 + 86, centerY - 38);
-    ctx.stroke();
-    this.drawDiamondPiton(ctx, W / 2, centerY - 52, 3.8, ink);
-
-    const serifFont = '600 46px "Songti SC", "STSong", "Noto Serif SC", "PingFang SC", serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-
-    // Character positions across center: 一  [钉]  登  顶
-    const cx = W / 2;
-    const y = centerY;
-    const xs = [cx - 86, cx - 28, cx + 32, cx + 88];
-
-    // Helper for crisp layered serif char (subtle ice highlight + deep midnight indigo)
-    const drawStyledChar = (ch, xPos, yPos) => {
-      ctx.font = serifFont;
-      ctx.fillStyle = 'rgba(234, 251, 242, 0.65)';
-      ctx.fillText(ch, xPos + 1.2, yPos + 1.5);
-      ctx.fillStyle = ink;
-      ctx.fillText(ch, xPos, yPos);
-    };
-
-    // 1. 「一」— sculpted sleek tapered ridge bar instead of flat default stroke!
-    ctx.save();
-    ctx.fillStyle = 'rgba(234, 251, 242, 0.65)';
-    ctx.beginPath();
-    ctx.moveTo(xs[0] - 19, y + 1);
-    ctx.lineTo(xs[0] + 16, y - 3);
-    ctx.lineTo(xs[0] + 21, y + 2);
-    ctx.lineTo(xs[0] - 16, y + 4);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.fillStyle = ink;
-    ctx.beginPath();
-    ctx.moveTo(xs[0] - 20, y);
-    ctx.lineTo(xs[0] + 15, y - 4);
-    ctx.lineTo(xs[0] + 20, y + 1);
-    ctx.lineTo(xs[0] - 17, y + 3);
-    ctx.closePath();
-    ctx.fill();
-    ctx.restore();
-
-    // 2. 「钉」— BESPOKE CLIMBING PITON CHARACTER!
-    // Left radical 「钅」 in crisp narrow serif
-    ctx.save();
-    ctx.translate(xs[1] - 11, y);
-    ctx.scale(0.86, 1.0);
-    drawStyledChar('钅', 0, 0);
-    ctx.restore();
-
-    // Right radical 「丁」 sculpted into an iconic geometric climbing piton!
-    const px = xs[1] + 11;
-    const py = y;
-    ctx.save();
-    // Subtle ice glow behind piton
-    ctx.shadowColor = 'rgba(234, 251, 242, 0.85)';
-    ctx.shadowBlur = 6;
-
-    // Piton top horizontal bar (angled sleek forged metal head)
-    ctx.fillStyle = ink;
-    ctx.beginPath();
-    ctx.moveTo(px - 12, py - 15);
-    ctx.lineTo(px + 13, py - 17);
-    ctx.lineTo(px + 13, py - 11);
-    ctx.lineTo(px - 11, py - 10);
-    ctx.closePath();
-    ctx.fill();
-
-    // Piton tapered spike shaft (sharp metallic nail plunging down with crisp hook!)
-    ctx.beginPath();
-    ctx.moveTo(px - 1.5, py - 12);
-    ctx.lineTo(px + 4.5, py - 12);
-    ctx.lineTo(px + 3.2, py + 15);
-    // Sharp piton tip & hook kick to the left (authentic 「丁」 silhouette!)
-    ctx.lineTo(px + 0.5, py + 25);
-    ctx.lineTo(px - 6.5, py + 18);
-    ctx.lineTo(px - 4.5, py + 15.5);
-    ctx.lineTo(px - 0.5, py + 18);
-    ctx.closePath();
-    ctx.fill();
-
-    // Luminous piton carabiner eye-ring at the top-right head
-    ctx.shadowBlur = 0;
-    ctx.fillStyle = gold;
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    ctx.arc(px + 9.5, py - 14, 3.6, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    // Crisp 4-point impact star glint right at the piton tip!
-    const tipX = px + 0.5, tipY = py + 27;
-    ctx.fillStyle = ice;
-    ctx.beginPath();
-    ctx.moveTo(tipX, tipY - 6);
-    ctx.lineTo(tipX + 1.6, tipY - 1.6);
-    ctx.lineTo(tipX + 6, tipY);
-    ctx.lineTo(tipX + 1.6, tipY + 1.6);
-    ctx.lineTo(tipX, tipY + 6);
-    ctx.lineTo(tipX - 1.6, tipY + 1.6);
-    ctx.lineTo(tipX - 6, tipY);
-    ctx.lineTo(tipX - 1.6, tipY - 1.6);
-    ctx.closePath();
-    ctx.fill();
-
-    // Delicate taut ice-white climbing rope line extending from piton eye-ring down to the ridge underline
-    ctx.strokeStyle = 'rgba(234, 251, 242, 0.85)';
-    ctx.lineWidth = 1.1;
-    ctx.beginPath();
-    ctx.moveTo(px + 12, py - 11);
-    ctx.quadraticCurveTo(px + 20, py + 10, px + 8, y + 36);
-    ctx.stroke();
-    ctx.restore();
-
-    // 3. 「登」「顶」— crisp elevated Song/serif matching the emblem
-    drawStyledChar('登', xs[2], y);
-    drawStyledChar('顶', xs[3], y);
-
-    // Minimalist bottom horizon underline with central diamond
-    ctx.strokeStyle = 'rgba(8, 23, 61, 0.55)';
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.moveTo(cx - 102, y + 36);
-    ctx.lineTo(cx - 10, y + 36);
-    ctx.moveTo(cx + 10, y + 36);
-    ctx.lineTo(cx + 102, y + 36);
-    ctx.stroke();
-    this.drawDiamondPiton(ctx, cx, y + 36, 4.2, ink);
-
-    ctx.restore();
   }
 
   // First-time Mechanic Explanation Card with crisp mini diagram!
