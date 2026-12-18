@@ -81,7 +81,7 @@ class ClimbingGame {
     this.campUpgrades = campUpgrades;
     this.atlasPeaks = atlasPeaks || [];
     this.mechanicCards = mechanicCards || {};
-    this.sfx = sfx || { playShoot() {}, playEmbed() {}, playLeap() {}, playLand() {}, playMiss() {}, playCrackBreak() {}, playUpgrade() {}, playVictory() {} };
+    this.sfx = sfx || { setPeakTheme() {}, toggleMute() { return false; }, muted: false, playShoot() {}, playEmbed() {}, playLeap() {}, playLand() {}, playMiss() {}, playCrackBreak() {}, playUpgrade() {}, playVictory() {} };
     this.t = STRINGS;
 
     const sys = wx.getSystemInfoSync();
@@ -213,6 +213,7 @@ class ClimbingGame {
   startStage(idx) {
     this.initLevel(idx);
     const lv = this.level;
+    this.sfx.setPeakTheme(lv.atlasId);
     this.trackEvent('level_start', { level_id: lv.id });
 
     // Show first-time mechanic explanation card if unseen!
@@ -399,26 +400,37 @@ class ClimbingGame {
       const pt = this.toLogical(t.clientX, t.clientY);
 
       if (this.state === 'title') {
+        // Ensure active peak theme starts immediately on first user touch!
+        const curLv = this.levels[this.currentLevelIdx];
+        if (this.hitRect(pt, this.uiRects.muteBtn)) {
+          this.sfx.toggleMute();
+          return;
+        }
         if (this.hitRect(pt, this.uiRects.startBtn)) {
           this.startStage(this.currentLevelIdx);
           return;
         }
         if (this.hitRect(pt, this.uiRects.prevLvlBtn)) {
           this.currentLevelIdx = (this.currentLevelIdx - 1 + this.levels.length) % this.levels.length;
+          this.sfx.setPeakTheme(this.levels[this.currentLevelIdx].atlasId);
           return;
         }
         if (this.hitRect(pt, this.uiRects.nextLvlBtn)) {
           this.currentLevelIdx = (this.currentLevelIdx + 1) % this.levels.length;
+          this.sfx.setPeakTheme(this.levels[this.currentLevelIdx].atlasId);
           return;
         }
         if (this.hitRect(pt, this.uiRects.selectLvlBtn)) {
+          this.sfx.setPeakTheme(curLv.atlasId);
           this.state = 'level_select';
           return;
         }
         if (this.hitRect(pt, this.uiRects.atlasBtn)) {
+          this.sfx.setPeakTheme(curLv.atlasId);
           this.state = 'atlas';
           return;
         }
+        this.sfx.setPeakTheme(curLv.atlasId);
         return;
       }
 
@@ -454,6 +466,7 @@ class ClimbingGame {
         for (let i = 0; i < this.atlasPeaks.length; i++) {
           if (this.hitRect(pt, this.uiRects['atlas_card_' + i])) {
             this.atlasDetailIdx = i;
+            this.sfx.setPeakTheme(i);
             this.state = 'atlas_detail';
             return;
           }
@@ -542,6 +555,11 @@ class ClimbingGame {
 
       if (this.hitRect(pt, this.uiRects.backBtn)) {
         this.state = 'title';
+        this.sfx.setPeakTheme(this.levels[this.currentLevelIdx].atlasId);
+        return;
+      }
+      if (this.hitRect(pt, this.uiRects.muteBtn)) {
+        this.sfx.toggleMute();
         return;
       }
       if (this.hitRect(pt, this.uiRects.resetBtn)) {
@@ -1103,6 +1121,13 @@ class ClimbingGame {
     // Explicitly set centered alignment for all homepage UI cards & buttons
     ctx.textAlign = 'center';
     ctx.textBaseline = 'alphabetic';
+
+    // Minimalist mute toggle button at top-left safe area on homepage
+    this.uiRects.muteBtn = { x: 16, y: this.safeTopY, w: 36, h: 32 };
+    this.drawRoundRect(ctx, 16, this.safeTopY, 36, 32, 9, 'rgba(8, 23, 61, 0.56)', 'rgba(234, 251, 242, 0.4)', 1.2);
+    ctx.fillStyle = this.sfx.muted ? 'rgba(234, 251, 242, 0.45)' : '#EAFBF2';
+    ctx.font = '15px sans-serif';
+    ctx.fillText(this.sfx.muted ? '×' : '♪', 34, this.safeTopY + 21);
 
     // Stage Selector Card
     const lv = this.levels[this.currentLevelIdx];
@@ -2128,6 +2153,12 @@ class ClimbingGame {
     ctx.fillText(`${this.t.stageNum(this.level.id)} ${this.L(this.level.name)} ${curM}${this.t.meterUnit}`, W / 2, topY + 21);
 
     const row2Y = topY + 42;
+    this.uiRects.muteBtn = { x: W - 50, y: row2Y, w: 36, h: 25 };
+    this.drawRoundRect(ctx, W - 50, row2Y, 36, 25, 10, 'rgba(8, 23, 61, 0.62)', 'rgba(234, 251, 242, 0.25)', 1);
+    ctx.fillStyle = this.sfx.muted ? 'rgba(234, 251, 242, 0.42)' : pal.ice;
+    ctx.font = '13px sans-serif';
+    ctx.fillText(this.sfx.muted ? '×' : '♪', W - 32, row2Y + 17);
+
     const heartsStr = '♥'.repeat(this.hearts) + '♡'.repeat(Math.max(0, this.maxHearts - this.hearts));
     const heartBoxW = Math.max(72, 18 + this.maxHearts * 15);
     this.drawRoundRect(ctx, 14, row2Y, heartBoxW, 25, 12, 'rgba(8, 23, 61, 0.62)', 'rgba(234, 251, 242, 0.25)', 1);
@@ -2145,9 +2176,9 @@ class ClimbingGame {
       const badgeText = this.chosenUpgrades.slice(-2).join(' · ');
       ctx.font = 'bold 11px "PingFang SC", sans-serif';
       const bw = ctx.measureText(badgeText).width + 18;
-      this.drawRoundRect(ctx, W - bw - 14, row2Y, bw, 25, 12, pal.gold, 'transparent', 0);
+      this.drawRoundRect(ctx, W - bw - 56, row2Y, bw, 25, 12, pal.gold, 'transparent', 0);
       ctx.fillStyle = '#08173D';
-      ctx.fillText(badgeText, W - bw / 2 - 14, row2Y + 16);
+      ctx.fillText(badgeText, W - bw / 2 - 56, row2Y + 16);
     }
 
     ctx.textAlign = 'center';
