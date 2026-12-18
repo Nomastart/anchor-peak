@@ -81,7 +81,7 @@ class ClimbingGame {
     this.campUpgrades = campUpgrades;
     this.atlasPeaks = atlasPeaks || [];
     this.mechanicCards = mechanicCards || {};
-    this.sfx = sfx || { playShoot() {}, playEmbed() {}, playLeap() {}, playMiss() {}, playCrackBreak() {}, playUpgrade() {}, playVictory() {} };
+    this.sfx = sfx || { playShoot() {}, playEmbed() {}, playLeap() {}, playLand() {}, playMiss() {}, playCrackBreak() {}, playUpgrade() {}, playVictory() {} };
     this.t = STRINGS;
 
     const sys = wx.getSystemInfoSync();
@@ -245,7 +245,8 @@ class ClimbingGame {
       movePhase: i * 1.3,
       crackTimer: 0,
       cracking: false,
-      pitonHits: 0, // tracks how many times a piton hit this rock (for crack1 2-hit progression!)
+      pitonHits: 0,
+      landBounce: 0, // visual downward spring dip when player lands on this rock!
       broken: false,
       respawnTimer: 0
     }));
@@ -275,8 +276,10 @@ class ClimbingGame {
       y: startRock.y + startRock.h * 0.48,
       offsetX: 0,
       facing: 1,
-      scarfPhase: 0
+      scarfPhase: 0,
+      landSquash: 0 // brief knee-bend absorption on landing!
     };
+    this.impactRings = []; // expanding subtle ice-white shockwave rings on landing & piton strike
 
     this.activeRope = null;
     this.bar = {
@@ -651,6 +654,7 @@ class ClimbingGame {
     rp.updraftBoosted = updraftBoosted;
 
     this.spawnSparks(rp.x, rp.y, 14);
+    this.spawnImpactRing(rp.x, rp.y, 26, this.level.palette.gold);
     this.sfx.playEmbed(rock.type === 'small');
     this.startTimingBar(rp);
   }
@@ -700,7 +704,7 @@ class ClimbingGame {
         isPerfect
       };
       this.spawnSparks(p.x, p.y, 6);
-      this.sfx.playLeap(isPerfect, this.combo);
+      this.sfx.playLeap(isPerfect, this.combo, this.leap.duration);
       if (isPerfect) {
         this.addToast(this.t.toastPerfect(this.combo), LOGICAL_W / 2, this.logicalH * 0.26);
       }
@@ -773,6 +777,29 @@ class ClimbingGame {
     this.activeRope = null;
   }
 
+  spawnImpactRing(x, y, maxR, color) {
+    this.impactRings.push({ x, y, r: 4, maxR: maxR || 34, life: 0.28, maxLife: 0.28, color: color || this.level.palette.ice });
+  }
+
+  spawnLandingDust(x, y) {
+    const pal = this.level.palette;
+    for (let i = 0; i < 12; i++) {
+      // Fan stone chips & dust cleanly outward left & right along the rock surface!
+      const dir = i % 2 === 0 ? 1 : -1;
+      const vx = dir * (45 + Math.random() * 105);
+      const vy = 22 + Math.random() * 68;
+      this.particles.push({
+        x: x + dir * (4 + Math.random() * 8),
+        y: y - 2,
+        vx, vy,
+        r: 2.0 + Math.random() * 2.8,
+        life: 0.34 + Math.random() * 0.22,
+        maxLife: 0.56,
+        color: i % 3 === 0 ? pal.ice : pal.rockLight
+      });
+    }
+  }
+
   spawnSparks(x, y, count) {
     const pal = this.level.palette;
     for (let i = 0; i < count; i++) {
@@ -824,10 +851,19 @@ class ClimbingGame {
       ts.life -= dt;
       if (ts.life <= 0) this.toasts.splice(i, 1);
     }
+    for (let i = this.impactRings.length - 1; i >= 0; i--) {
+      const ir = this.impactRings[i];
+      ir.life -= dt;
+      ir.r = ir.maxR * (1 - Math.max(0, ir.life / ir.maxLife));
+      if (ir.life <= 0) this.impactRings.splice(i, 1);
+    }
 
     if (this.state !== 'playing') return;
 
     for (const r of this.rocks) {
+      if (r.landBounce > 0) {
+        r.landBounce = Math.max(0, r.landBounce - dt * 5.2);
+      }
       if (r.type === 'moving') {
         r.x = Math.max(54, Math.min(LOGICAL_W - 54, r.baseX + Math.sin(this.time * r.moveSpeed + r.movePhase) * r.moveAmp));
       }
@@ -849,10 +885,12 @@ class ClimbingGame {
 
     const p = this.player;
     p.scarfPhase += dt * (this.phase === 'leaping' ? 12 : 4);
+    if (p.landSquash > 0) p.landSquash = Math.max(0, p.landSquash - dt * 5.5);
 
     if (this.currentRock && this.phase !== 'leaping' && this.phase !== 'miss_recoil') {
+      const dip = Math.sin(this.currentRock.landBounce * Math.PI) * 6.5;
       p.x = this.currentRock.x + p.offsetX;
-      p.y = this.currentRock.y + this.currentRock.h * 0.48;
+      p.y = this.currentRock.y + this.currentRock.h * 0.48 - dip;
     }
 
     if (this.activeRope && this.activeRope.embedded && this.activeRope.hitRock) {
@@ -938,7 +976,13 @@ class ClimbingGame {
         if (landedRock.type !== 'moving') {
           this.placedPitons.push({ x: targetX, y: landedRock.y + landedRock.h * 0.2 });
         }
-        this.spawnSparks(p.x, p.y, lp.isPerfect ? 18 : 8);
+        // Tactile landing impact: rock spring dip + climber knee-bend squash + lateral stone dust + shock ring + boot-on-stone sound!
+        landedRock.landBounce = 1.0;
+        p.landSquash = 1.0;
+        this.spawnLandingDust(p.x, p.y);
+        this.spawnImpactRing(p.x, p.y - 2, lp.isPerfect ? 44 : 32, lp.isPerfect ? this.level.palette.gold : this.level.palette.ice);
+        this.sfx.playLand(landedRock.type === 'small' && !landedRock.bonusUsed);
+        if (lp.isPerfect) this.spawnSparks(p.x, p.y, 12);
 
         this.activeRope = null;
         this.leap = null;
@@ -1567,6 +1611,19 @@ class ClimbingGame {
 
     this.drawAthleticClimber(ctx, p.x, py, p, pal);
 
+    // Crisp expanding landing & piton impact rings
+    for (const ir of this.impactRings) {
+      const sy = this.worldToScreenY(ir.y);
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, ir.life / ir.maxLife) * 0.75;
+      ctx.strokeStyle = ir.color;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.ellipse(ir.x, sy, ir.r, ir.r * 0.36, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
     for (const pt of this.particles) {
       const sy = this.worldToScreenY(pt.y);
       ctx.save();
@@ -1586,7 +1643,9 @@ class ClimbingGame {
   drawYumeRock(ctx, r, sy, isHighlighted, pal) {
     ctx.save();
     const shake = r.cracking ? Math.sin(this.time * 65) * (1.5 + (r.crackTimer / CRACK_LIMIT) * 3.5) : 0;
+    const bounceY = r.landBounce > 0 ? Math.sin(r.landBounce * Math.PI) * 6.5 : 0;
     const x = r.x + shake;
+    sy = sy + bounceY;
     const hw = r.w / 2, hh = r.h / 2;
 
     const trailH = r.type === 'camp' || r.type === 'summit' ? 115 : 80;
@@ -1832,7 +1891,7 @@ class ClimbingGame {
     ctx.scale(face, 1);
     const localAngle = targetAngle * face;
 
-    const crouch = this.phase === 'timing_bar' ? 3 : 0;
+    const crouch = (this.phase === 'timing_bar' ? 3 : 0) + (p.landSquash > 0 ? Math.sin(p.landSquash * Math.PI) * 5.5 : 0);
     const lean = this.phase === 'rope_shoot' ? 0.18 : (this.phase === 'leaping' ? 0.24 : 0.04);
     ctx.rotate(lean);
 
