@@ -137,33 +137,38 @@ class SoundManager {
     this.playTone(175, 0.055, 'triangle', 0.20, 0, 58);
   }
 
-  // 3. Dynamic upward leap with rising tension + headwind/air resistance ("嗖呼——!")
+  // 3. Dynamic upward leap with rising tension + headwind/air resistance (clears cleanly right before landing!)
   playLeap(isPerfect, combo, durationSec) {
-    const dur = Math.max(0.24, Math.min(0.45, durationSec || 0.30));
+    const dur = Math.max(0.22, Math.min(0.42, durationSec || 0.28));
     // Layer A: Rising launch impulse (taut rope pulling you upward)
-    this.playTone(170, dur * 0.65, 'sine', 0.10, 0, 520);
-    // Layer B: Headwind / aerodynamic drag sweeping upward then catching air resistance!
-    this.playNoise(dur * 0.55, 'bandpass', 420, 1750, 2.2, 0.16, 0);
-    this.playNoise(dur * 0.65, 'bandpass', 1650, 520, 1.6, 0.13, dur * 0.32);
+    this.playTone(175, dur * 0.58, 'sine', 0.09, 0, 520);
+    // Layer B: Headwind / aerodynamic drag sweeping upward then tapering before boot hits rock
+    this.playNoise(dur * 0.48, 'bandpass', 450, 1750, 2.2, 0.14, 0);
+    this.playNoise(dur * 0.45, 'bandpass', 1600, 560, 1.6, 0.11, dur * 0.30);
     // Layer C: Subtle crisp glint if Perfect leap
     if (isPerfect) {
       const scale = [659.25, 783.99, 880.0, 1046.5, 1174.66];
       const note = scale[Math.min(scale.length - 1, Math.max(0, (combo || 1) - 1))];
-      this.playTone(note, 0.20, 'sine', 0.07, 0.03);
+      this.playTone(note, 0.18, 'sine', 0.06, 0.02);
     }
   }
 
-  // 4. Grounded boot-on-stone landing ("哒嚓!" firm stone footfall + gravel scrape)
+  // 4. Punchy, unmistakable boot-stomping-onto-stone landing ("踏-嚓!" clearly audible on phone/laptop speakers!)
   playLand(isSmallBonus) {
-    // Firm boot-on-cliff impact thud
-    this.playTone(155, 0.075, 'triangle', 0.24, 0, 48);
-    this.playTone(92, 0.09, 'sine', 0.18, 0, 38);
-    // Short gritty stone-gravel foot grip sound
-    this.playNoise(0.065, 'bandpass', 1500, 680, 1.2, 0.18, 0.005);
+    // Primary boot heel stomp: punchy mid-low body (260Hz -> 82Hz) that cuts through small speakers
+    this.playTone(260, 0.095, 'triangle', 0.38, 0, 82);
+    this.playTone(145, 0.11, 'sine', 0.32, 0, 58);
+    // Crisp sole-on-rock slap transient ("踏!")
+    this.playNoise(0.042, 'bandpass', 1050, 420, 1.1, 0.38, 0);
+    // Gritty stone pebbles scraping under boot sole ("嚓!")
+    this.playNoise(0.085, 'highpass', 1900, 1100, 0.9, 0.22, 0.012);
+    // Subtle second foot planting 55ms later for realistic two-foot grip on cliff!
+    this.playTone(215, 0.065, 'triangle', 0.22, 0.055, 78);
+    this.playNoise(0.045, 'bandpass', 1350, 520, 1.1, 0.20, 0.055);
     // Small bonus glint if landed on +1 piton rock
     if (isSmallBonus) {
-      this.playTone(1046.5, 0.18, 'sine', 0.09, 0.05);
-      this.playTone(1318.5, 0.24, 'sine', 0.09, 0.11);
+      this.playTone(1046.5, 0.18, 'sine', 0.09, 0.09);
+      this.playTone(1318.5, 0.24, 'sine', 0.09, 0.15);
     }
   }
 
