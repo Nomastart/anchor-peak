@@ -93,6 +93,17 @@ class ClimbingGame {
     this.scale = this.screenW / LOGICAL_W;
     this.logicalH = this.screenH / this.scale;
 
+    // Auto-adapt top safe area below WeChat's top-right capsule button!
+    this.safeTopY = 48;
+    try {
+      if (typeof wx !== 'undefined' && typeof wx.getMenuButtonBoundingClientRect === 'function') {
+        const rect = wx.getMenuButtonBoundingClientRect();
+        if (rect && rect.bottom > 0) {
+          this.safeTopY = Math.max(48, Math.ceil(rect.bottom / this.scale) + 10);
+        }
+      }
+    } catch (e) {}
+
     // 'title' | 'level_select' | 'atlas' | 'atlas_detail' | 'mechanic_tip' | 'playing' | 'camp_upgrade' | 'paused_fail' | 'victory'
     this.state = 'title';
     this.currentLevelIdx = 0;
@@ -1351,13 +1362,13 @@ class ClimbingGame {
     ctx.textAlign = 'center';
     ctx.fillStyle = '#EAFBF2';
     ctx.font = 'bold 20px "PingFang SC", sans-serif';
-    ctx.fillText(this.t.atlasHeader, W / 2, 58);
+    ctx.fillText(this.t.atlasHeader, W / 2, this.safeTopY + 18);
 
     ctx.fillStyle = '#94D8B0';
     ctx.font = '12px "PingFang SC", sans-serif';
-    ctx.fillText(this.t.atlasSub, W / 2, 82);
+    ctx.fillText(this.t.atlasSub, W / 2, this.safeTopY + 42);
 
-    const cardW = 344, cardH = 142, gap = 16, startY = 104;
+    const cardW = 344, cardH = 132, gap = 14, startY = this.safeTopY + 58;
     for (let i = 0; i < this.atlasPeaks.length; i++) {
       const a = this.atlasPeaks[i];
       const cx = (W - cardW) / 2;
@@ -2028,7 +2039,7 @@ class ClimbingGame {
     const W = LOGICAL_W;
     const pal = this.level.palette;
 
-    const topY = 46;
+    const topY = this.safeTopY;
     this.uiRects.backBtn = { x: 14, y: topY, w: 36, h: 32 };
     this.drawRoundRect(ctx, 14, topY, 36, 32, 8, 'rgba(8, 23, 61, 0.65)', 'rgba(234, 251, 242, 0.35)', 1.2);
     ctx.fillStyle = pal.ice;

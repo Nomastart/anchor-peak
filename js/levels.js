@@ -61,7 +61,7 @@ const ATLAS_PEAKS = [
   {
     id: 3,
     elevation: 8848,
-    region: '喜马拉雅 · 世界之巅',
+    region: '喜马拉雅',
     name: '珠穆朗玛 · 日照金山',
     shortName: '珠穆朗玛',
     imageSrc: 'assets/atlas_3.jpg',
