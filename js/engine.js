@@ -148,10 +148,50 @@ class ClimbingGame {
 
     this.initLevel(0);
     this.bindInput();
+    this.setupWeChatShare();
 
     this.lastTs = Date.now();
     this.loop = this.loop.bind(this);
     requestAnimationFrame(this.loop);
+  }
+
+  // Enable WeChat top-right menu forwarding ("发送给朋友") & Moments ("分享到朋友圈")
+  setupWeChatShare() {
+    try {
+      if (typeof wx === 'undefined') return;
+      if (typeof wx.showShareMenu === 'function') {
+        wx.showShareMenu({
+          withShareTicket: true,
+          menus: ['shareAppMessage', 'shareTimeline']
+        });
+      }
+      const getSharePayload = () => {
+        const clearedCount = this.clearedLevels ? this.clearedLevels.size : 0;
+        const lv = this.level;
+        let title = '一钉登顶：甩钉定绳，挑战世界名峰！';
+        if (this.state === 'playing' && lv) {
+          title = `我正在挑战《一钉登顶》第${lv.id}关「${lv.name}」，来比比谁先登顶！`;
+        } else if (clearedCount > 0) {
+          title = `我已在《一钉登顶》征服 ${clearedCount} 座险峰，敢来挑战吗？`;
+        }
+        return {
+          title,
+          imageUrl: 'assets/cover_title.jpg'
+        };
+      };
+      if (typeof wx.onShareAppMessage === 'function') {
+        wx.onShareAppMessage(() => {
+          this.trackEvent('share_app_message', { level: this.level ? this.level.id : 0 });
+          return getSharePayload();
+        });
+      }
+      if (typeof wx.onShareTimeline === 'function') {
+        wx.onShareTimeline(() => {
+          this.trackEvent('share_timeline', { level: this.level ? this.level.id : 0 });
+          return getSharePayload();
+        });
+      }
+    } catch (e) {}
   }
 
   // Helper to resolve localized field { zh, en } or plain string
