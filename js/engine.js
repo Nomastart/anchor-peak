@@ -55,6 +55,8 @@ const STRINGS = {
     nextStageBtn: (id) => `前往第${id}关`,
     replayFirstBtn: '重新挑战第1关',
     viewAtlasBtn: '查看山峰图鉴',
+    shareBtn: '分享给好友',
+    toastSharePreview: '请在微信客户端内转发给好友',
     gotItBtn: '我知道了，开始攀登',
     toastMissRope: '未钩中岩块，消耗 1 颗岩钉',
     toastPerfect: (c) => `完美一跃 · 连击 ×${c}`,
@@ -155,6 +157,23 @@ class ClimbingGame {
     requestAnimationFrame(this.loop);
   }
 
+  getSharePayload() {
+    const clearedCount = this.clearedLevels ? this.clearedLevels.size : 0;
+    const lv = this.level;
+    let title = '一钉登顶：甩钉定绳，挑战世界名峰！';
+    if (this.state === 'victory' && lv) {
+      title = `我刚在《一钉登顶》登顶第${lv.id}关「${lv.name}」，快来挑战！`;
+    } else if (this.state === 'playing' && lv) {
+      title = `我正在挑战《一钉登顶》第${lv.id}关「${lv.name}」，来比比谁先登顶！`;
+    } else if (clearedCount > 0) {
+      title = `我已在《一钉登顶》征服 ${clearedCount} 座险峰，敢来挑战吗？`;
+    }
+    return {
+      title,
+      imageUrl: 'assets/cover_title.jpg'
+    };
+  }
+
   // Enable WeChat top-right menu forwarding ("发送给朋友") & Moments ("分享到朋友圈")
   setupWeChatShare() {
     try {
@@ -165,33 +184,31 @@ class ClimbingGame {
           menus: ['shareAppMessage', 'shareTimeline']
         });
       }
-      const getSharePayload = () => {
-        const clearedCount = this.clearedLevels ? this.clearedLevels.size : 0;
-        const lv = this.level;
-        let title = '一钉登顶：甩钉定绳，挑战世界名峰！';
-        if (this.state === 'playing' && lv) {
-          title = `我正在挑战《一钉登顶》第${lv.id}关「${lv.name}」，来比比谁先登顶！`;
-        } else if (clearedCount > 0) {
-          title = `我已在《一钉登顶》征服 ${clearedCount} 座险峰，敢来挑战吗？`;
-        }
-        return {
-          title,
-          imageUrl: 'assets/cover_title.jpg'
-        };
-      };
       if (typeof wx.onShareAppMessage === 'function') {
         wx.onShareAppMessage(() => {
           this.trackEvent('share_app_message', { level: this.level ? this.level.id : 0 });
-          return getSharePayload();
+          return this.getSharePayload();
         });
       }
       if (typeof wx.onShareTimeline === 'function') {
         wx.onShareTimeline(() => {
           this.trackEvent('share_timeline', { level: this.level ? this.level.id : 0 });
-          return getSharePayload();
+          return this.getSharePayload();
         });
       }
     } catch (e) {}
+  }
+
+  // Active in-game share button ("分享给好友")
+  shareToFriend() {
+    this.trackEvent('share_button_click', { level: this.level ? this.level.id : 0 });
+    try {
+      if (typeof wx !== 'undefined' && typeof wx.shareAppMessage === 'function') {
+        wx.shareAppMessage(this.getSharePayload());
+        return;
+      }
+    } catch (e) {}
+    this.addToast(this.t.toastSharePreview, LOGICAL_W / 2, this.logicalH * 0.24);
   }
 
   // Helper to resolve localized field { zh, en } or plain string
@@ -559,6 +576,10 @@ class ClimbingGame {
         if (this.hitRect(pt, this.uiRects.viewAtlasBtn)) {
           this.atlasDetailIdx = this.level.atlasId;
           this.state = 'atlas_detail';
+          return;
+        }
+        if (this.hitRect(pt, this.uiRects.shareBtn)) {
+          this.shareToFriend();
           return;
         }
         if (this.hitRect(pt, this.uiRects.homeBtn)) {
@@ -2317,11 +2338,18 @@ class ClimbingGame {
     ctx.font = '13.5px "PingFang SC", sans-serif';
     ctx.fillText(this.t.viewAtlasBtn, W / 2, my + 247);
 
-    this.uiRects.homeBtn = { x: mx + 24, y: my + 268, w: mw - 48, h: 34 };
-    this.drawRoundRect(ctx, mx + 24, my + 268, mw - 48, 34, 10, 'rgba(234, 251, 242, 0.10)', 'rgba(234, 251, 242, 0.3)', 1);
+    const halfW = (mw - 48 - 10) / 2;
+    this.uiRects.shareBtn = { x: mx + 24, y: my + 268, w: halfW, h: 34 };
+    this.drawRoundRect(ctx, mx + 24, my + 268, halfW, 34, 10, 'rgba(94, 176, 150, 0.24)', '#5EB096', 1.1);
+    ctx.fillStyle = '#EAFBF2';
+    ctx.font = 'bold 13px "PingFang SC", sans-serif';
+    ctx.fillText(this.t.shareBtn, mx + 24 + halfW / 2, my + 290);
+
+    this.uiRects.homeBtn = { x: mx + 24 + halfW + 10, y: my + 268, w: halfW, h: 34 };
+    this.drawRoundRect(ctx, mx + 24 + halfW + 10, my + 268, halfW, 34, 10, 'rgba(234, 251, 242, 0.10)', 'rgba(234, 251, 242, 0.3)', 1);
     ctx.fillStyle = pal.ice;
     ctx.font = '13px "PingFang SC", sans-serif';
-    ctx.fillText(this.t.backHome, W / 2, my + 290);
+    ctx.fillText(this.t.backHome, mx + 24 + halfW + 10 + halfW / 2, my + 290);
   }
 
   drawRoundRect(ctx, x, y, w, h, r, fill, stroke, lineWidth) {
