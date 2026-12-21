@@ -56,7 +56,10 @@ const STRINGS = {
     replayFirstBtn: '重新挑战第1关',
     viewAtlasBtn: '查看山峰图鉴',
     shareBtn: '分享给好友',
+    sharePosterBtn: '分享海报',
+    hiddenPeaksHint: (n) => `· 尚有 ${n} 座神秘高峰待通关解锁 ·`,
     toastSharePreview: '请在微信客户端内转发给好友',
+    toastPosterFail: '请在微信客户端内分享图鉴海报',
     gotItBtn: '我知道了，开始攀登',
     toastMissRope: '未钩中岩块，消耗 1 颗岩钉',
     toastPerfect: (c) => `完美一跃 · 连击 ×${c}`,
@@ -157,6 +160,31 @@ class ClimbingGame {
     requestAnimationFrame(this.loop);
   }
 
+  getAudioPeakId(atlasId) {
+    const a = this.atlasPeaks[atlasId];
+    if (a && typeof a.audioTheme === 'number') return a.audioTheme;
+    return (atlasId || 0) % 4;
+  }
+
+  // Initially display first 4 peaks in Atlas; reveal Peak 5 (Denali) & Peak 6 (Everest) as player progresses
+  getVisibleAtlasIndices() {
+    const total = this.atlasPeaks.length;
+    const baseCount = Math.min(4, total);
+    const list = [];
+    for (let i = 0; i < baseCount; i++) list.push(i);
+    if (total > 4) {
+      const unlock5 = this.clearedLevels.has(15) || this.clearedLevels.has(20) ||
+        [21, 22, 23, 24, 25].some((id) => this.clearedLevels.has(id));
+      if (unlock5) list.push(4);
+    }
+    if (total > 5) {
+      const unlock6 = this.clearedLevels.has(20) || this.clearedLevels.has(25) ||
+        [26, 27, 28, 29, 30].some((id) => this.clearedLevels.has(id));
+      if (unlock6) list.push(5);
+    }
+    return list;
+  }
+
   getSharePayload() {
     const clearedCount = this.clearedLevels ? this.clearedLevels.size : 0;
     const lv = this.level;
@@ -170,14 +198,22 @@ class ClimbingGame {
     }
     return {
       title,
-      imageUrl: 'assets/cover_title.jpg'
+      query: lv ? `level=${lv.id}` : 'level=1',
+      imageUrl: 'assets/share_card.jpg'
     };
   }
 
-  // Enable WeChat top-right menu forwarding ("发送给朋友") & Moments ("分享到朋友圈")
+  // Enable official WeChat sharing:
+  // 1. Forward to friend (wx.showShareMenu + wx.onShareAppMessage + wx.shareAppMessage)
+  // 2. Share to Moments (wx.onShareTimeline, Android beta + scene 1155 preview mode check)
+  // 3. Poster / Image Share (wx.showShareImageMenu + wx.onUserCaptureScreen)
   setupWeChatShare() {
     try {
       if (typeof wx === 'undefined') return;
+      if (typeof wx.getLaunchOptionsSync === 'function') {
+        const launch = wx.getLaunchOptionsSync() || {};
+        this.isTimelinePreview = (launch.scene === 1155);
+      }
       if (typeof wx.showShareMenu === 'function') {
         wx.showShareMenu({
           withShareTicket: true,
@@ -196,6 +232,11 @@ class ClimbingGame {
           return this.getSharePayload();
         });
       }
+      if (typeof wx.onUserCaptureScreen === 'function') {
+        wx.onUserCaptureScreen(() => {
+          this.trackEvent('user_capture_screen', { state: this.state });
+        });
+      }
     } catch (e) {}
   }
 
@@ -209,6 +250,30 @@ class ClimbingGame {
       }
     } catch (e) {}
     this.addToast(this.t.toastSharePreview, LOGICAL_W / 2, this.logicalH * 0.24);
+  }
+
+  // Official WeChat Poster Share (wx.showShareImageMenu) for unlocked Mountain Atlas cards
+  shareAtlasPoster() {
+    this.trackEvent('share_atlas_poster', { atlasId: this.atlasDetailIdx });
+    try {
+      if (typeof wx !== 'undefined' && typeof wx.showShareImageMenu === 'function' && this.canvas && typeof this.canvas.toTempFilePathSync === 'function') {
+        const tempPath = this.canvas.toTempFilePathSync({
+          x: 0,
+          y: 0,
+          width: this.canvas.width,
+          height: this.canvas.height,
+          destWidth: 720,
+          destHeight: 1280,
+          fileType: 'jpg',
+          quality: 0.9
+        });
+        if (tempPath) {
+          wx.showShareImageMenu({ path: tempPath });
+          return;
+        }
+      }
+    } catch (e) {}
+    this.addToast(this.t.toastPosterFail, LOGICAL_W / 2, this.logicalH * 0.24);
   }
 
   // Helper to resolve localized field { zh, en } or plain string
@@ -270,7 +335,7 @@ class ClimbingGame {
   startStage(idx) {
     this.initLevel(idx);
     const lv = this.level;
-    this.sfx.setPeakTheme(lv.atlasId);
+    this.sfx.setPeakTheme(this.getAudioPeakId(lv.atlasId));
     this.trackEvent('level_start', { level_id: lv.id });
 
     // Show first-time mechanic explanation card if unseen!
@@ -469,25 +534,25 @@ class ClimbingGame {
         }
         if (this.hitRect(pt, this.uiRects.prevLvlBtn)) {
           this.currentLevelIdx = (this.currentLevelIdx - 1 + this.levels.length) % this.levels.length;
-          this.sfx.setPeakTheme(this.levels[this.currentLevelIdx].atlasId);
+          this.sfx.setPeakTheme(this.getAudioPeakId(this.levels[this.currentLevelIdx].atlasId));
           return;
         }
         if (this.hitRect(pt, this.uiRects.nextLvlBtn)) {
           this.currentLevelIdx = (this.currentLevelIdx + 1) % this.levels.length;
-          this.sfx.setPeakTheme(this.levels[this.currentLevelIdx].atlasId);
+          this.sfx.setPeakTheme(this.getAudioPeakId(this.levels[this.currentLevelIdx].atlasId));
           return;
         }
         if (this.hitRect(pt, this.uiRects.selectLvlBtn)) {
-          this.sfx.setPeakTheme(curLv.atlasId);
+          this.sfx.setPeakTheme(this.getAudioPeakId(curLv.atlasId));
           this.state = 'level_select';
           return;
         }
         if (this.hitRect(pt, this.uiRects.atlasBtn)) {
-          this.sfx.setPeakTheme(curLv.atlasId);
+          this.sfx.setPeakTheme(this.getAudioPeakId(curLv.atlasId));
           this.state = 'atlas';
           return;
         }
-        this.sfx.setPeakTheme(curLv.atlasId);
+        this.sfx.setPeakTheme(this.getAudioPeakId(curLv.atlasId));
         return;
       }
 
@@ -520,10 +585,11 @@ class ClimbingGame {
           this.state = 'title';
           return;
         }
-        for (let i = 0; i < this.atlasPeaks.length; i++) {
+        const visible = this.getVisibleAtlasIndices();
+        for (const i of visible) {
           if (this.hitRect(pt, this.uiRects['atlas_card_' + i])) {
             this.atlasDetailIdx = i;
-            this.sfx.setPeakTheme(i);
+            this.sfx.setPeakTheme(this.getAudioPeakId(i));
             this.state = 'atlas_detail';
             return;
           }
@@ -532,6 +598,10 @@ class ClimbingGame {
       }
 
       if (this.state === 'atlas_detail') {
+        if (this.uiRects.sharePosterBtn && this.hitRect(pt, this.uiRects.sharePosterBtn)) {
+          this.shareAtlasPoster();
+          return;
+        }
         this.state = 'atlas';
         return;
       }
@@ -616,7 +686,7 @@ class ClimbingGame {
 
       if (this.hitRect(pt, this.uiRects.backBtn)) {
         this.state = 'title';
-        this.sfx.setPeakTheme(this.levels[this.currentLevelIdx].atlasId);
+        this.sfx.setPeakTheme(this.getAudioPeakId(this.levels[this.currentLevelIdx].atlasId));
         return;
       }
       if (this.hitRect(pt, this.uiRects.muteBtn)) {
@@ -1332,16 +1402,26 @@ class ClimbingGame {
 
     ctx.textAlign = 'center';
     ctx.fillStyle = '#EAFBF2';
-    ctx.font = 'bold 20px "PingFang SC", sans-serif';
-    ctx.fillText(this.t.selectHeader, W / 2, 54);
+    ctx.font = 'bold 19px "PingFang SC", sans-serif';
+    ctx.fillText(this.t.selectHeader, W / 2, this.safeTopY + 14);
 
-    // Draw climbing path from Bottom (Peak 0: Mt. Tai) -> Top (Peak 3: Everest)
-    const nodePositions = [
-      { cx: 108, cy: H - 150 }, // 0: 泰山 1545m
-      { cx: 282, cy: H - 305 }, // 1: 华山 2154m
-      { cx: 108, cy: H - 460 }, // 2: 马特洪峰 4478m
-      { cx: 268, cy: H - 615 }  // 3: 珠穆朗玛 8848m
-    ];
+    // Dynamically lay out all 6 peaks from Bottom (Peak 0: 泰山) -> Top (Peak 5: 珠穆朗玛)
+    const count = this.atlasPeaks.length;
+    const topStart = this.safeTopY + 30;
+    const botEnd = H - 70;
+    const availH = Math.max(320, botEnd - topStart);
+    const gapY = count >= 6 ? 7 : 12;
+    const cardH = Math.min(118, Math.floor((availH - gapY * (count - 1)) / count));
+    const totalStackH = count * cardH + (count - 1) * gapY;
+    const stackTop = topStart + Math.floor((availH - totalStackH) / 2);
+
+    const nodePositions = [];
+    for (let ch = 0; ch < count; ch++) {
+      const rowFromTop = (count - 1) - ch;
+      const cy = stackTop + rowFromTop * (cardH + gapY) + cardH / 2;
+      const cx = (ch % 2 === 0) ? 108 : 282;
+      nodePositions.push({ cx, cy });
+    }
 
     // Dotted expedition path connecting peaks
     ctx.save();
@@ -1360,8 +1440,11 @@ class ClimbingGame {
     ctx.restore();
 
     // Render each Peak Card + its 5 stage buttons right on the minimalist map!
-    const cardW = 342, cardH = 124;
-    for (let ch = 0; ch < this.atlasPeaks.length; ch++) {
+    const cardW = 344;
+    const cellW = 58, gapX = 7;
+    const headerH = cardH < 96 ? 32 : 40;
+    const cellH = Math.max(38, Math.min(50, cardH - headerH - 10));
+    for (let ch = 0; ch < count; ch++) {
       const atlas = this.atlasPeaks[ch];
       const pos = nodePositions[ch];
       const cx = (W - cardW) / 2;
@@ -1369,31 +1452,27 @@ class ClimbingGame {
       const frags = this.getAtlasFragmentCount(atlas);
       const isDone = frags >= 5;
 
-      // Peak card container
       this.drawRoundRect(
-        ctx, cx, cy, cardW, cardH, 14,
+        ctx, cx, cy, cardW, cardH, 12,
         'rgba(8, 23, 61, 0.90)',
         isDone ? '#F2D06B' : atlas.palette.sky,
-        isDone ? 2 : 1.3
+        isDone ? 2 : 1.2
       );
 
-      // Mini colored diamond peak node on left
-      this.drawDiamondPiton(ctx, cx + 22, cy + 26, 8, isDone ? '#F2D06B' : atlas.palette.sky);
+      this.drawDiamondPiton(ctx, cx + 20, cy + headerH * 0.54, 7, isDone ? '#F2D06B' : atlas.palette.sky);
 
       ctx.textAlign = 'left';
       ctx.fillStyle = isDone ? '#F2D06B' : '#EAFBF2';
-      ctx.font = 'bold 15px "PingFang SC", sans-serif';
-      ctx.fillText(`${this.L(atlas.shortName)} · ${atlas.elevation}${this.t.meterUnit}`, cx + 38, cy + 31);
+      ctx.font = 'bold 13.5px "PingFang SC", sans-serif';
+      ctx.fillText(`${this.L(atlas.shortName)} · ${atlas.elevation}${this.t.meterUnit}`, cx + 34, cy + headerH * 0.66);
 
       ctx.textAlign = 'right';
       ctx.fillStyle = atlas.palette.sky;
-      ctx.font = '11.5px "PingFang SC", sans-serif';
-      ctx.fillText(`${this.L(atlas.region)} · ${this.t.fragCount(frags)}`, cx + cardW - 14, cy + 30);
+      ctx.font = '11px "PingFang SC", sans-serif';
+      ctx.fillText(`${this.L(atlas.region)} · ${this.t.fragCount(frags)}`, cx + cardW - 12, cy + headerH * 0.64);
 
-      // 5 stage pills inside this peak card
-      const cellW = 58, cellH = 54, gapX = 7;
       const rowStartX = cx + (cardW - (5 * cellW + 4 * gapX)) / 2;
-      const rowY = cy + 54;
+      const rowY = cy + headerH + 3;
       for (let k = 0; k < 5; k++) {
         const idx = ch * 5 + k;
         const lv = this.levels[idx];
@@ -1405,15 +1484,15 @@ class ClimbingGame {
         const bg = lv.isBoss
           ? (cleared ? '#F2D06B' : 'rgba(242, 208, 107, 0.22)')
           : (cleared ? '#5EB096' : 'rgba(234, 251, 242, 0.10)');
-        this.drawRoundRect(ctx, rx, rowY, cellW, cellH, 9, bg, lv.isBoss ? '#F2D06B' : 'rgba(234,251,242,0.32)', lv.isBoss ? 1.5 : 1);
+        this.drawRoundRect(ctx, rx, rowY, cellW, cellH, 8, bg, lv.isBoss ? '#F2D06B' : 'rgba(234,251,242,0.32)', lv.isBoss ? 1.4 : 1);
 
         ctx.textAlign = 'center';
         ctx.fillStyle = cleared ? '#08173D' : '#EAFBF2';
-        ctx.font = 'bold 15px sans-serif';
-        ctx.fillText(`${lv.id}`, rx + cellW / 2, rowY + 25);
+        ctx.font = 'bold 14px sans-serif';
+        ctx.fillText(`${lv.id}`, rx + cellW / 2, rowY + cellH * 0.48);
 
-        ctx.font = '10px "PingFang SC", sans-serif';
-        ctx.fillText(lv.isBoss ? this.t.bossTag : (cleared ? this.t.clearedTag : this.t.fragTag), rx + cellW / 2, rowY + 43);
+        ctx.font = '9.5px "PingFang SC", sans-serif';
+        ctx.fillText(lv.isBoss ? this.t.bossTag : (cleared ? this.t.clearedTag : this.t.fragTag), rx + cellW / 2, rowY + cellH * 0.82);
       }
     }
 
@@ -1507,11 +1586,20 @@ class ClimbingGame {
     ctx.font = '12px "PingFang SC", sans-serif';
     ctx.fillText(this.t.atlasSub, W / 2, this.safeTopY + 42);
 
-    const cardW = 344, cardH = 132, gap = 14, startY = this.safeTopY + 58;
-    for (let i = 0; i < this.atlasPeaks.length; i++) {
+    const visible = this.getVisibleAtlasIndices();
+    const hiddenCount = this.atlasPeaks.length - visible.length;
+    const cardW = 344;
+    const startY = this.safeTopY + 56;
+    const bottomReserve = hiddenCount > 0 ? 96 : 74;
+    const availH = Math.max(300, H - bottomReserve - startY);
+    const gap = visible.length > 4 ? 10 : 14;
+    const cardH = Math.min(132, Math.floor((availH - gap * (visible.length - 1)) / visible.length));
+
+    for (let idx = 0; idx < visible.length; idx++) {
+      const i = visible[idx];
       const a = this.atlasPeaks[i];
       const cx = (W - cardW) / 2;
-      const cy = startY + i * (cardH + gap);
+      const cy = startY + idx * (cardH + gap);
       this.uiRects['atlas_card_' + i] = { x: cx, y: cy, w: cardW, h: cardH };
 
       const frags = this.getAtlasFragmentCount(a);
@@ -1543,7 +1631,7 @@ class ClimbingGame {
       }
 
       ctx.fillStyle = 'rgba(6, 14, 38, 0.68)';
-      ctx.fillRect(cx, cy + cardH - 36, cardW, 36);
+      ctx.fillRect(cx, cy + cardH - 34, cardW, 34);
       ctx.restore();
 
       this.drawRoundRect(
@@ -1555,15 +1643,22 @@ class ClimbingGame {
       ctx.textAlign = 'left';
       ctx.fillStyle = isComplete ? '#F2D06B' : '#EAFBF2';
       ctx.font = 'bold 14px "PingFang SC", sans-serif';
-      ctx.fillText(this.L(a.name), cx + 14, cy + cardH - 13);
+      ctx.fillText(this.L(a.name), cx + 14, cy + cardH - 12);
 
       ctx.textAlign = 'right';
       ctx.fillStyle = isComplete ? '#F2D06B' : (a.available ? '#94D8B0' : '#8BA4B5');
       ctx.font = 'bold 12px "PingFang SC", sans-serif';
       ctx.fillText(
         isComplete ? this.t.atlasComplete : (a.available ? this.t.fragCount(frags) : this.t.comingSoon),
-        cx + cardW - 14, cy + cardH - 13
+        cx + cardW - 14, cy + cardH - 12
       );
+    }
+
+    if (hiddenCount > 0) {
+      ctx.textAlign = 'center';
+      ctx.fillStyle = 'rgba(188, 232, 212, 0.65)';
+      ctx.font = '12px "PingFang SC", sans-serif';
+      ctx.fillText(this.t.hiddenPeaksHint(hiddenCount), W / 2, H - 76);
     }
 
     this.uiRects.closeSubBtn = { x: W / 2 - 70, y: H - 64, w: 140, h: 40 };
@@ -1596,17 +1691,29 @@ class ClimbingGame {
       }
     }
 
-    this.drawRoundRect(ctx, 24, H - 126, W - 48, 86, 14, 'rgba(6, 14, 38, 0.82)', isComplete ? '#F2D06B' : '#EAFBF2', 1.5);
+    const boxH = isComplete ? 124 : 86;
+    const boxY = H - boxH - 34;
+    this.drawRoundRect(ctx, 24, boxY, W - 48, boxH, 14, 'rgba(6, 14, 38, 0.84)', isComplete ? '#F2D06B' : '#EAFBF2', 1.5);
     ctx.textAlign = 'center';
     ctx.fillStyle = isComplete ? '#F2D06B' : '#EAFBF2';
     ctx.font = 'bold 18px "PingFang SC", sans-serif';
-    ctx.fillText(this.L(a.name), W / 2, H - 90);
+    ctx.fillText(this.L(a.name), W / 2, boxY + 34);
     ctx.fillStyle = '#BCE8D4';
     ctx.font = '12.5px "PingFang SC", sans-serif';
     ctx.fillText(
       isComplete ? this.t.detailDone : this.t.detailLock(frags, a.unlockedByLevels[4]),
-      W / 2, H - 60
+      W / 2, boxY + 62
     );
+
+    if (isComplete) {
+      this.uiRects.sharePosterBtn = { x: W / 2 - 76, y: boxY + 76, w: 152, h: 34 };
+      this.drawRoundRect(ctx, W / 2 - 76, boxY + 76, 152, 34, 10, '#F2D06B', '#FFF3D1', 1.2);
+      ctx.fillStyle = '#08173D';
+      ctx.font = 'bold 13.5px "PingFang SC", sans-serif';
+      ctx.fillText(this.t.sharePosterBtn, W / 2, boxY + 98);
+    } else {
+      this.uiRects.sharePosterBtn = null;
+    }
   }
 
   renderWorld(ctx) {

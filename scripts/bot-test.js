@@ -206,7 +206,7 @@ function runSuite() {
     );
   }
 
-  // Wave curve checks across all 4 chapters (20 levels)!
+  // Wave curve checks across all 6 chapters (30 levels)!
   const waveChecks = [
     { name: 'Lv1 intro easy (>=80%)', ok: casualRates[0] >= 80 },
     { name: 'Lv4 breather > Lv3 peak', ok: casualRates[3] > casualRates[2] },
@@ -215,7 +215,11 @@ function runSuite() {
     { name: 'Lv11 breather > Lv10 boss', ok: casualRates[10] > casualRates[9] },
     { name: 'Lv13 breather > Lv12 peak', ok: casualRates[12] > casualRates[11] },
     { name: 'Lv16 breather > Lv15 boss', ok: casualRates[15] > casualRates[14] },
-    { name: 'Lv18 breather > Lv17 peak', ok: casualRates[17] > casualRates[16] }
+    { name: 'Lv18 breather > Lv17 peak', ok: casualRates[17] > casualRates[16] },
+    { name: 'Lv21 breather > Lv20 boss', ok: casualRates[20] > casualRates[19] },
+    { name: 'Lv23 breather > Lv22 peak', ok: casualRates[22] > casualRates[21] },
+    { name: 'Lv26 breather > Lv25 boss', ok: casualRates[25] > casualRates[24] },
+    { name: 'Lv28 breather > Lv27 peak', ok: casualRates[27] > casualRates[26] }
   ];
   console.log('\n=== 4. Wave Difficulty Curve Check ===');
   for (const w of waveChecks) {
