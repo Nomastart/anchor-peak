@@ -10,6 +10,7 @@ const LOGICAL_W = 390;
 const SWEEP_MAX_ANGLE = 1.28;
 const ROPE_SHOOT_SPEED = 1180;
 const CRACK_LIMIT = 4.0; // generous 4.0s countdown once a rock starts crumbling!
+const ENABLE_REWARDED_ADS = false; // 开通流量主并接入广告单元 ID 后改为 true 即可一键恢复激励按钮
 
 const STRINGS = {
     appTitle: '一钉登顶',
@@ -607,7 +608,7 @@ class ClimbingGame {
       }
 
       if (this.state === 'camp_upgrade') {
-        if (this.hitRect(pt, this.uiRects.campAllBtn)) {
+        if (ENABLE_REWARDED_ADS && this.uiRects.campAllBtn && this.hitRect(pt, this.uiRects.campAllBtn)) {
           this.showRewardedAd('camp_all_3', () => {
             for (const upg of this.campUpgrades) {
               upg.apply(this);
@@ -660,7 +661,7 @@ class ClimbingGame {
       }
 
       if (this.state === 'paused_fail') {
-        if (this.hitRect(pt, this.uiRects.rescueBtn)) {
+        if (ENABLE_REWARDED_ADS && this.uiRects.rescueBtn && this.hitRect(pt, this.uiRects.rescueBtn)) {
           this.showRewardedAd('rescue_revive', () => {
             this.hearts = this.maxHearts;
             this.pitonsLeft = Math.max(this.pitonsLeft, 5);
@@ -2250,7 +2251,7 @@ class ClimbingGame {
     ctx.fillStyle = 'rgba(6, 16, 40, 0.66)';
     ctx.fillRect(0, 0, W, H);
 
-    const mw = 330, mh = 434;
+    const mw = 330, mh = ENABLE_REWARDED_ADS ? 434 : 378;
     const mx = (W - mw) / 2, my = (H - mh) / 2;
     this.drawRoundRect(ctx, mx, my, mw, mh, 16, 'rgba(8, 23, 61, 0.96)', pal.ice, 1.8);
 
@@ -2286,14 +2287,18 @@ class ClimbingGame {
       ctx.fillText(this.L(upg.desc), cx + 16, cy + 58);
     }
 
-    // Natural Rewarded Ad Option: Claim all 3 upgrades!
-    const allY = startY + 3 * (cardH + gap) + 4;
-    this.uiRects.campAllBtn = { x: mx + 18, y: allY, w: cardW, h: 42 };
-    this.drawRoundRect(ctx, mx + 18, allY, cardW, 42, 12, 'rgba(242, 208, 107, 0.20)', pal.gold, 1.5);
-    ctx.textAlign = 'center';
-    ctx.fillStyle = pal.gold;
-    ctx.font = 'bold 14px "PingFang SC", sans-serif';
-    ctx.fillText(this.t.campAllBtn, W / 2, allY + 26);
+    // Natural Rewarded Ad Option: Claim all 3 upgrades (hidden until Traffic Master ad unit is live)
+    if (ENABLE_REWARDED_ADS) {
+      const allY = startY + 3 * (cardH + gap) + 4;
+      this.uiRects.campAllBtn = { x: mx + 18, y: allY, w: cardW, h: 42 };
+      this.drawRoundRect(ctx, mx + 18, allY, cardW, 42, 12, 'rgba(242, 208, 107, 0.20)', pal.gold, 1.5);
+      ctx.textAlign = 'center';
+      ctx.fillStyle = pal.gold;
+      ctx.font = 'bold 14px "PingFang SC", sans-serif';
+      ctx.fillText(this.t.campAllBtn, W / 2, allY + 26);
+    } else {
+      this.uiRects.campAllBtn = null;
+    }
   }
 
   renderHUD(ctx) {
@@ -2368,7 +2373,7 @@ class ClimbingGame {
     ctx.fillStyle = 'rgba(6, 16, 40, 0.62)';
     ctx.fillRect(0, 0, W, H);
 
-    const mw = 296, mh = 212;
+    const mw = 296, mh = ENABLE_REWARDED_ADS ? 212 : 164;
     const mx = (W - mw) / 2, my = (H - mh) / 2;
     this.drawRoundRect(ctx, mx, my, mw, mh, 16, 'rgba(8, 23, 61, 0.96)', pal.ice, 1.8);
 
@@ -2381,17 +2386,26 @@ class ClimbingGame {
     ctx.font = '12.5px "PingFang SC", sans-serif';
     ctx.fillText(this.t.failTip, W / 2, my + 74);
 
-    this.uiRects.rescueBtn = { x: mx + 20, y: my + 100, w: mw - 40, h: 42 };
-    this.drawRoundRect(ctx, mx + 20, my + 100, mw - 40, 42, 10, '#5EB096', pal.ice, 1.4);
-    ctx.fillStyle = '#08173D';
-    ctx.font = 'bold 14px "PingFang SC", sans-serif';
-    ctx.fillText(this.t.rescueBtn, W / 2, my + 126);
+    if (ENABLE_REWARDED_ADS) {
+      this.uiRects.rescueBtn = { x: mx + 20, y: my + 100, w: mw - 40, h: 42 };
+      this.drawRoundRect(ctx, mx + 20, my + 100, mw - 40, 42, 10, '#5EB096', pal.ice, 1.4);
+      ctx.fillStyle = '#08173D';
+      ctx.font = 'bold 14px "PingFang SC", sans-serif';
+      ctx.fillText(this.t.rescueBtn, W / 2, my + 126);
 
-    this.uiRects.campBtn = { x: mx + 20, y: my + 152, w: mw - 40, h: 38 };
-    this.drawRoundRect(ctx, mx + 20, my + 152, mw - 40, 38, 10, 'rgba(234, 251, 242, 0.12)', 'rgba(234, 251, 242, 0.35)', 1.2);
-    ctx.fillStyle = pal.ice;
-    ctx.font = '13.5px "PingFang SC", sans-serif';
-    ctx.fillText(this.t.backCampBtn, W / 2, my + 176);
+      this.uiRects.campBtn = { x: mx + 20, y: my + 152, w: mw - 40, h: 38 };
+      this.drawRoundRect(ctx, mx + 20, my + 152, mw - 40, 38, 10, 'rgba(234, 251, 242, 0.12)', 'rgba(234, 251, 242, 0.35)', 1.2);
+      ctx.fillStyle = pal.ice;
+      ctx.font = '13.5px "PingFang SC", sans-serif';
+      ctx.fillText(this.t.backCampBtn, W / 2, my + 176);
+    } else {
+      this.uiRects.rescueBtn = null;
+      this.uiRects.campBtn = { x: mx + 20, y: my + 100, w: mw - 40, h: 42 };
+      this.drawRoundRect(ctx, mx + 20, my + 100, mw - 40, 42, 10, '#5EB096', pal.ice, 1.4);
+      ctx.fillStyle = '#08173D';
+      ctx.font = 'bold 14px "PingFang SC", sans-serif';
+      ctx.fillText(this.t.backCampBtn, W / 2, my + 126);
+    }
   }
 
   renderVictoryModal(ctx) {
