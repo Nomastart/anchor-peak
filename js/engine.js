@@ -63,6 +63,7 @@ const STRINGS = {
     posterHeadline: (shortName) => `我已登顶${shortName}！`,
     posterSub: (name, cleared, total) => `${name} · 已闯过 ${cleared}/${total} 关`,
     posterScanTip: '长按识别小程序码 · 挑战我的战绩',
+    backAtlasBtn: '返回图鉴',
     hiddenPeaksHint: (n) => `· 尚有 ${n} 座神秘高峰待通关解锁 ·`,
     toastSharePreview: '请在微信客户端内转发给好友',
     toastPosterFail: '请在微信客户端内分享图鉴海报',
@@ -263,83 +264,124 @@ class ClimbingGame {
     this.addToast(this.t.toastSharePreview, LOGICAL_W / 2, this.logicalH * 0.24);
   }
 
-  // Official WeChat Poster Share (wx.showShareImageMenu): renders a clean 720x1280 achievement poster with QR code
+  // Draw the clean 720x1280 Achievement Share Poster onto any target 2D context (no action buttons)
+  renderAchievementPosterToCtx(pCtx, PW, PH, atlasIdx) {
+    const a = this.atlasPeaks[atlasIdx] || this.atlasPeaks[0];
+    const clearedCount = this.clearedLevels ? this.clearedLevels.size : 0;
+
+    // 1. Full-bleed Mountain Atlas artwork
+    this.drawAtlasArtwork(pCtx, atlasIdx, 0, 0, PW, PH);
+
+    // 2. Smooth dark bottom gradient for high-contrast achievement card
+    const grad = pCtx.createLinearGradient(0, PH - 480, 0, PH);
+    grad.addColorStop(0, 'rgba(8, 23, 61, 0)');
+    grad.addColorStop(0.45, 'rgba(8, 23, 61, 0.72)');
+    grad.addColorStop(1, 'rgba(8, 23, 61, 0.96)');
+    pCtx.fillStyle = grad;
+    pCtx.fillRect(0, PH - 480, PW, 480);
+
+    // 3. Top golden pill badge
+    const pillW = 360, pillH = 54, pillX = (PW - pillW) / 2, pillY = 56;
+    this.drawRoundRect(pCtx, pillX, pillY, pillW, pillH, 27, 'rgba(8, 23, 61, 0.78)', 'rgba(242, 208, 107, 0.85)', 2);
+    pCtx.textAlign = 'center';
+    pCtx.fillStyle = '#F2D06B';
+    pCtx.font = 'bold 24px "PingFang SC", sans-serif';
+    pCtx.fillText(`◆ ${this.t.posterTopTag} ◆`, PW / 2, pillY + 36);
+
+    // 4. Bottom achievement + QR card
+    const cardX = 36, cardW = PW - 72, cardH = 248, cardY = PH - cardH - 44;
+    this.drawRoundRect(pCtx, cardX, cardY, cardW, cardH, 24, 'rgba(10, 28, 68, 0.90)', 'rgba(242, 208, 107, 0.65)', 2.2);
+
+    // Left side: Badge + Elevation + "我已登顶某某峰！" + progress + scan tip
+    const lx = cardX + 28;
+    this.drawRoundRect(pCtx, lx, cardY + 28, 92, 34, 8, '#F2D06B', 'transparent', 0);
+    pCtx.textAlign = 'center';
+    pCtx.fillStyle = '#08173D';
+    pCtx.font = 'bold 19px "PingFang SC", sans-serif';
+    pCtx.fillText(this.t.posterBadge, lx + 46, cardY + 52);
+
+    pCtx.textAlign = 'left';
+    pCtx.fillStyle = '#94D8B0';
+    pCtx.font = 'bold 20px "PingFang SC", sans-serif';
+    pCtx.fillText(`${a.elevation}${this.t.meterUnit} · ${this.L(a.region)}`, lx + 106, cardY + 52);
+
+    pCtx.fillStyle = '#EAFBF2';
+    pCtx.font = 'bold 38px "PingFang SC", sans-serif';
+    pCtx.fillText(this.t.posterHeadline(this.L(a.shortName)), lx, cardY + 114);
+
+    pCtx.fillStyle = '#BCE8D4';
+    pCtx.font = '20px "PingFang SC", sans-serif';
+    pCtx.fillText(this.t.posterSub(this.L(a.name), clearedCount, this.levels.length), lx, cardY + 158);
+
+    pCtx.fillStyle = 'rgba(234, 251, 242, 0.72)';
+    pCtx.font = '18px "PingFang SC", sans-serif';
+    pCtx.fillText(this.t.posterScanTip, lx, cardY + 210);
+
+    // Right side: Crisp white rounded card + WeChat Mini Program QR code
+    const qrBoxSize = 188;
+    const qrBoxX = cardX + cardW - qrBoxSize - 24;
+    const qrBoxY = cardY + (cardH - qrBoxSize) / 2;
+    this.drawRoundRect(pCtx, qrBoxX, qrBoxY, qrBoxSize, qrBoxSize, 18, '#FFFFFF', 'transparent', 0);
+    if (this.qrLoaded && this.qrImg) {
+      pCtx.drawImage(this.qrImg, qrBoxX + 10, qrBoxY + 10, qrBoxSize - 20, qrBoxSize - 20);
+    }
+  }
+
+  // Pre-build offscreen poster canvas so GPU is flushed before user taps Share
+  prepareAtlasPosterCanvas(atlasIdx) {
+    try {
+      if (typeof wx === 'undefined' || typeof wx.createCanvas !== 'function') return null;
+      if (!this.posterCanvas) {
+        this.posterCanvas = wx.createCanvas();
+      }
+      const PW = 720, PH = 1280;
+      this.posterCanvas.width = PW;
+      this.posterCanvas.height = PH;
+      const pCtx = this.posterCanvas.getContext('2d');
+      if (!pCtx) return null;
+      this.renderAchievementPosterToCtx(pCtx, PW, PH, atlasIdx);
+      this.posterPreparedIdx = atlasIdx;
+      return this.posterCanvas;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  // Official WeChat Poster Share (wx.showShareImageMenu): exports clean 720x1280 achievement poster with QR code
   shareAtlasPoster() {
     this.trackEvent('share_atlas_poster', { atlasId: this.atlasDetailIdx });
+    const openShareWithPath = (tempPath) => {
+      if (!tempPath) {
+        this.addToast(this.t.toastPosterFail, LOGICAL_W / 2, this.logicalH * 0.24);
+        return;
+      }
+      if (typeof wx !== 'undefined' && typeof wx.showShareImageMenu === 'function') {
+        wx.showShareImageMenu({
+          path: tempPath,
+          fail: () => {
+            if (typeof wx.previewImage === 'function') {
+              wx.previewImage({ urls: [tempPath] });
+            }
+          }
+        });
+      } else if (typeof wx !== 'undefined' && typeof wx.previewImage === 'function') {
+        wx.previewImage({ urls: [tempPath] });
+      } else {
+        this.addToast(this.t.toastPosterFail, LOGICAL_W / 2, this.logicalH * 0.24);
+      }
+    };
+
     try {
-      if (typeof wx === 'undefined' || typeof wx.showShareImageMenu !== 'function') {
+      if (typeof wx === 'undefined') {
         this.addToast(this.t.toastPosterFail, LOGICAL_W / 2, this.logicalH * 0.24);
         return;
       }
       const PW = 720, PH = 1280;
-      const offCanvas = typeof wx.createCanvas === 'function' ? wx.createCanvas() : null;
+      const offCanvas = this.prepareAtlasPosterCanvas(this.atlasDetailIdx);
       if (!offCanvas) {
         this.addToast(this.t.toastPosterFail, LOGICAL_W / 2, this.logicalH * 0.24);
         return;
       }
-      offCanvas.width = PW;
-      offCanvas.height = PH;
-      const pCtx = offCanvas.getContext('2d');
-      const a = this.atlasPeaks[this.atlasDetailIdx] || this.atlasPeaks[0];
-      const clearedCount = this.clearedLevels ? this.clearedLevels.size : 0;
-
-      // 1. Full-bleed Mountain Atlas artwork
-      this.drawAtlasArtwork(pCtx, this.atlasDetailIdx, 0, 0, PW, PH);
-
-      // 2. Smooth dark bottom gradient for high-contrast achievement card
-      const grad = pCtx.createLinearGradient(0, PH - 460, 0, PH);
-      grad.addColorStop(0, 'rgba(8, 23, 61, 0)');
-      grad.addColorStop(0.45, 'rgba(8, 23, 61, 0.72)');
-      grad.addColorStop(1, 'rgba(8, 23, 61, 0.96)');
-      pCtx.fillStyle = grad;
-      pCtx.fillRect(0, PH - 460, PW, 460);
-
-      // 3. Top golden pill badge
-      const pillW = 360, pillH = 54, pillX = (PW - pillW) / 2, pillY = 56;
-      this.drawRoundRect(pCtx, pillX, pillY, pillW, pillH, 27, 'rgba(8, 23, 61, 0.78)', 'rgba(242, 208, 107, 0.85)', 2);
-      pCtx.textAlign = 'center';
-      pCtx.fillStyle = '#F2D06B';
-      pCtx.font = 'bold 24px "PingFang SC", sans-serif';
-      pCtx.fillText(`◆ ${this.t.posterTopTag} ◆`, PW / 2, pillY + 36);
-
-      // 4. Bottom achievement + QR card
-      const cardX = 36, cardW = PW - 72, cardH = 248, cardY = PH - cardH - 44;
-      this.drawRoundRect(pCtx, cardX, cardY, cardW, cardH, 24, 'rgba(10, 28, 68, 0.90)', 'rgba(242, 208, 107, 0.65)', 2.2);
-
-      // Left side: Badge + Elevation + "我已登顶某某峰！" + progress + scan tip
-      const lx = cardX + 28;
-      this.drawRoundRect(pCtx, lx, cardY + 28, 92, 34, 8, '#F2D06B', 'transparent', 0);
-      pCtx.textAlign = 'center';
-      pCtx.fillStyle = '#08173D';
-      pCtx.font = 'bold 19px "PingFang SC", sans-serif';
-      pCtx.fillText(this.t.posterBadge, lx + 46, cardY + 52);
-
-      pCtx.textAlign = 'left';
-      pCtx.fillStyle = '#94D8B0';
-      pCtx.font = 'bold 20px "PingFang SC", sans-serif';
-      pCtx.fillText(`${a.elevation}${this.t.meterUnit} · ${this.L(a.region)}`, lx + 106, cardY + 52);
-
-      pCtx.fillStyle = '#EAFBF2';
-      pCtx.font = 'bold 38px "PingFang SC", sans-serif';
-      pCtx.fillText(this.t.posterHeadline(this.L(a.shortName)), lx, cardY + 114);
-
-      pCtx.fillStyle = '#BCE8D4';
-      pCtx.font = '20px "PingFang SC", sans-serif';
-      pCtx.fillText(this.t.posterSub(this.L(a.name), clearedCount, this.levels.length), lx, cardY + 158);
-
-      pCtx.fillStyle = 'rgba(234, 251, 242, 0.72)';
-      pCtx.font = '18px "PingFang SC", sans-serif';
-      pCtx.fillText(this.t.posterScanTip, lx, cardY + 210);
-
-      // Right side: Crisp white rounded card + WeChat Mini Program QR code
-      const qrBoxSize = 188;
-      const qrBoxX = cardX + cardW - qrBoxSize - 24;
-      const qrBoxY = cardY + (cardH - qrBoxSize) / 2;
-      this.drawRoundRect(pCtx, qrBoxX, qrBoxY, qrBoxSize, qrBoxSize, 18, '#FFFFFF', 'transparent', 0);
-      if (this.qrLoaded && this.qrImg) {
-        pCtx.drawImage(this.qrImg, qrBoxX + 10, qrBoxY + 10, qrBoxSize - 20, qrBoxSize - 20);
-      }
-
       if (typeof offCanvas.toTempFilePathSync === 'function') {
         const tempPath = offCanvas.toTempFilePathSync({
           x: 0, y: 0, width: PW, height: PH,
@@ -347,9 +389,19 @@ class ClimbingGame {
           fileType: 'jpg', quality: 0.92
         });
         if (tempPath) {
-          wx.showShareImageMenu({ path: tempPath });
+          openShareWithPath(tempPath);
           return;
         }
+      }
+      if (typeof offCanvas.toTempFilePath === 'function') {
+        offCanvas.toTempFilePath({
+          x: 0, y: 0, width: PW, height: PH,
+          destWidth: PW, destHeight: PH,
+          fileType: 'jpg', quality: 0.92,
+          success: (res) => openShareWithPath(res && res.tempFilePath),
+          fail: () => this.addToast(this.t.toastPosterFail, LOGICAL_W / 2, this.logicalH * 0.24)
+        });
+        return;
       }
     } catch (e) {}
     this.addToast(this.t.toastPosterFail, LOGICAL_W / 2, this.logicalH * 0.24);
@@ -1770,27 +1822,85 @@ class ClimbingGame {
       }
     }
 
-    const boxH = isComplete ? 124 : 86;
-    const boxY = H - boxH - 34;
-    this.drawRoundRect(ctx, 24, boxY, W - 48, boxH, 14, 'rgba(6, 14, 38, 0.84)', isComplete ? '#F2D06B' : '#EAFBF2', 1.5);
-    ctx.textAlign = 'center';
-    ctx.fillStyle = isComplete ? '#F2D06B' : '#EAFBF2';
-    ctx.font = 'bold 18px "PingFang SC", sans-serif';
-    ctx.fillText(this.L(a.name), W / 2, boxY + 34);
-    ctx.fillStyle = '#BCE8D4';
-    ctx.font = '12.5px "PingFang SC", sans-serif';
-    ctx.fillText(
-      isComplete ? this.t.detailDone : this.t.detailLock(frags, a.unlockedByLevels[4]),
-      W / 2, boxY + 62
-    );
-
     if (isComplete) {
-      this.uiRects.sharePosterBtn = { x: W / 2 - 76, y: boxY + 76, w: 152, h: 34 };
-      this.drawRoundRect(ctx, W / 2 - 76, boxY + 76, 152, 34, 10, '#F2D06B', '#FFF3D1', 1.2);
+      const clearedCount = this.clearedLevels ? this.clearedLevels.size : 0;
+
+      // Dark bottom gradient for readable achievement poster preview
+      const grad = ctx.createLinearGradient(0, H - 300, 0, H);
+      grad.addColorStop(0, 'rgba(8, 23, 61, 0)');
+      grad.addColorStop(0.45, 'rgba(8, 23, 61, 0.72)');
+      grad.addColorStop(1, 'rgba(8, 23, 61, 0.96)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, H - 300, W, 300);
+
+      // Top golden pill badge (below safeTopY)
+      const pillW = 200, pillH = 30, pillX = (W - pillW) / 2, pillY = this.safeTopY + 4;
+      this.drawRoundRect(ctx, pillX, pillY, pillW, pillH, 15, 'rgba(8, 23, 61, 0.76)', 'rgba(242, 208, 107, 0.85)', 1.3);
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#F2D06B';
+      ctx.font = 'bold 13px "PingFang SC", sans-serif';
+      ctx.fillText(`◆ ${this.t.posterTopTag} ◆`, W / 2, pillY + 20);
+
+      // Achievement + QR preview card
+      const cardX = 18, cardW = W - 36, cardH = 132, cardY = H - cardH - 76;
+      this.drawRoundRect(ctx, cardX, cardY, cardW, cardH, 14, 'rgba(10, 28, 68, 0.90)', 'rgba(242, 208, 107, 0.72)', 1.5);
+
+      const lx = cardX + 14;
+      this.drawRoundRect(ctx, lx, cardY + 14, 50, 20, 5, '#F2D06B', 'transparent', 0);
+      ctx.textAlign = 'center';
       ctx.fillStyle = '#08173D';
-      ctx.font = 'bold 13.5px "PingFang SC", sans-serif';
-      ctx.fillText(this.t.sharePosterBtn, W / 2, boxY + 98);
+      ctx.font = 'bold 11px "PingFang SC", sans-serif';
+      ctx.fillText(this.t.posterBadge, lx + 25, cardY + 28);
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#94D8B0';
+      ctx.font = 'bold 11px "PingFang SC", sans-serif';
+      ctx.fillText(`${a.elevation}${this.t.meterUnit} · ${this.L(a.region)}`, lx + 58, cardY + 28);
+
+      ctx.fillStyle = '#EAFBF2';
+      ctx.font = 'bold 20px "PingFang SC", sans-serif';
+      ctx.fillText(this.t.posterHeadline(this.L(a.shortName)), lx, cardY + 62);
+
+      ctx.fillStyle = '#BCE8D4';
+      ctx.font = '11px "PingFang SC", sans-serif';
+      ctx.fillText(this.t.posterSub(this.L(a.name), clearedCount, this.levels.length), lx, cardY + 86);
+
+      ctx.fillStyle = 'rgba(234, 251, 242, 0.72)';
+      ctx.font = '10px "PingFang SC", sans-serif';
+      ctx.fillText(this.t.posterScanTip, lx, cardY + 112);
+
+      const qrBox = 98;
+      const qrX = cardX + cardW - qrBox - 12;
+      const qrY = cardY + (cardH - qrBox) / 2;
+      this.drawRoundRect(ctx, qrX, qrY, qrBox, qrBox, 10, '#FFFFFF', 'transparent', 0);
+      if (this.qrLoaded && this.qrImg) {
+        ctx.drawImage(this.qrImg, qrX + 5, qrY + 5, qrBox - 10, qrBox - 10);
+      }
+
+      // Action row below poster card: Share Poster + Back
+      const btnY = H - 58;
+      this.uiRects.sharePosterBtn = { x: 18, y: btnY, w: W - 146, h: 38 };
+      this.drawRoundRect(ctx, 18, btnY, W - 146, 38, 11, '#F2D06B', '#FFF3D1', 1.3);
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#08173D';
+      ctx.font = 'bold 14px "PingFang SC", sans-serif';
+      ctx.fillText(this.t.sharePosterBtn, 18 + (W - 146) / 2, btnY + 24);
+
+      this.drawRoundRect(ctx, W - 118, btnY, 100, 38, 11, 'rgba(8, 23, 61, 0.82)', 'rgba(234, 251, 242, 0.45)', 1.2);
+      ctx.fillStyle = '#EAFBF2';
+      ctx.font = '13px "PingFang SC", sans-serif';
+      ctx.fillText(this.t.backAtlasBtn, W - 68, btnY + 24);
     } else {
+      const boxH = 86;
+      const boxY = H - boxH - 34;
+      this.drawRoundRect(ctx, 24, boxY, W - 48, boxH, 14, 'rgba(6, 14, 38, 0.84)', '#EAFBF2', 1.5);
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#EAFBF2';
+      ctx.font = 'bold 18px "PingFang SC", sans-serif';
+      ctx.fillText(this.L(a.name), W / 2, boxY + 34);
+      ctx.fillStyle = '#BCE8D4';
+      ctx.font = '12.5px "PingFang SC", sans-serif';
+      ctx.fillText(this.t.detailLock(frags, a.unlockedByLevels[4]), W / 2, boxY + 62);
       this.uiRects.sharePosterBtn = null;
     }
   }
@@ -2552,9 +2662,15 @@ class ClimbingGame {
   }
 
   drawRoundRect(ctx, x, y, w, h, r, fill, stroke, lineWidth) {
+    const rad = Math.min(typeof r === 'number' ? r : (r && r[0]) || 0, w / 2, h / 2);
     ctx.save();
     ctx.beginPath();
-    ctx.roundRect(x, y, w, h, r);
+    ctx.moveTo(x + rad, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rad);
+    ctx.arcTo(x + w, y + h, x, y + h, rad);
+    ctx.arcTo(x, y + h, x, y, rad);
+    ctx.arcTo(x, y, x + w, y, rad);
+    ctx.closePath();
     if (fill && fill !== 'transparent') {
       ctx.fillStyle = fill;
       ctx.fill();
