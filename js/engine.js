@@ -166,6 +166,7 @@ class ClimbingGame {
     this.initLevel(0);
     this.bindInput();
     this.setupWeChatShare();
+    this.setupGameClubButton();
 
     this.lastTs = Date.now();
     this.loop = this.loop.bind(this);
@@ -249,6 +250,56 @@ class ClimbingGame {
           this.trackEvent('user_capture_screen', { state: this.state });
         });
       }
+    } catch (e) {}
+  }
+
+  // Official WeChat built-in Game Club button (wx.createGameClubButton) — required for Traffic Master Condition 2
+  setupGameClubButton() {
+    this.gameClubBtn = null;
+    this.gameClubVisible = false;
+    try {
+      if (typeof wx === 'undefined' || typeof wx.createGameClubButton !== 'function') return;
+      const left = Math.round(60 * this.scale);
+      const top = Math.round(this.safeTopY * this.scale);
+      const width = Math.round(74 * this.scale);
+      const height = Math.round(32 * this.scale);
+      this.gameClubBtn = wx.createGameClubButton({
+        type: 'text',
+        text: '游戏圈',
+        style: {
+          left,
+          top,
+          width,
+          height,
+          lineHeight: height,
+          backgroundColor: '#08173D',
+          borderColor: '#F2D06B',
+          borderWidth: 1,
+          borderRadius: Math.round(9 * this.scale),
+          color: '#F2D06B',
+          fontSize: Math.max(11, Math.round(12.5 * this.scale)),
+          textAlign: 'center'
+        }
+      });
+      if (this.gameClubBtn && typeof this.gameClubBtn.onTap === 'function') {
+        this.gameClubBtn.onTap(() => {
+          this.trackEvent('game_club_tap', { level: this.level ? this.level.id : 0 });
+        });
+      }
+      this.syncGameClubButton();
+    } catch (e) {
+      this.gameClubBtn = null;
+    }
+  }
+
+  syncGameClubButton() {
+    if (!this.gameClubBtn) return;
+    const shouldShow = (this.state === 'title');
+    if (shouldShow === this.gameClubVisible) return;
+    this.gameClubVisible = shouldShow;
+    try {
+      if (shouldShow) this.gameClubBtn.show();
+      else this.gameClubBtn.hide();
     } catch (e) {}
   }
 
@@ -1335,6 +1386,7 @@ class ClimbingGame {
   // ==================== RENDERERS ====================
 
   render() {
+    this.syncGameClubButton();
     const ctx = this.ctx;
     ctx.save();
     ctx.scale(this.dpr * this.scale, this.dpr * this.scale);
