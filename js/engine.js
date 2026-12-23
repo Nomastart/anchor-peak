@@ -69,6 +69,10 @@ const STRINGS = {
     toastSharePreview: '请在微信客户端内转发给好友',
     toastPosterFail: '请在微信客户端内分享图鉴海报',
     recommendBtn: '推荐',
+    mapPage1: '前篇 · 1-20关',
+    mapPage2: '后篇 · 21-40关',
+    atlasPage1: '前四峰',
+    atlasPage2: '后四峰',
     toastRecommendUnsupported: '当前微信版本暂不支持推荐组件',
     toastRecommendThanks: '感谢你的推荐与支持！',
     gotItBtn: '我知道了，开始攀登',
@@ -125,6 +129,8 @@ class ClimbingGame {
     this.state = 'title';
     this.currentLevelIdx = 0;
     this.atlasDetailIdx = 0;
+    this.mapPage = 0;
+    this.atlasPage = 0;
     this.activeTipCard = null;
 
     this.clearedLevels = this.loadSet('cliff_climber_cleared_v1');
@@ -184,21 +190,19 @@ class ClimbingGame {
     return (atlasId || 0) % 4;
   }
 
-  // Initially display first 4 peaks in Atlas; reveal Peak 5 (Denali) & Peak 6 (Everest) as player progresses
+  // Initially display first 4 peaks in Atlas; progressively reveal Peaks 5..8 as player climbs
   getVisibleAtlasIndices() {
     const total = this.atlasPeaks.length;
     const baseCount = Math.min(4, total);
     const list = [];
     for (let i = 0; i < baseCount; i++) list.push(i);
-    if (total > 4) {
-      const unlock5 = this.clearedLevels.has(15) || this.clearedLevels.has(20) ||
-        [21, 22, 23, 24, 25].some((id) => this.clearedLevels.has(id));
-      if (unlock5) list.push(4);
-    }
-    if (total > 5) {
-      const unlock6 = this.clearedLevels.has(20) || this.clearedLevels.has(25) ||
-        [26, 27, 28, 29, 30].some((id) => this.clearedLevels.has(id));
-      if (unlock6) list.push(5);
+    for (let p = 4; p < total; p++) {
+      const prevBossId = p * 5 - 5; // p=4 -> Lv15, p=5 -> Lv20, p=6 -> Lv25, p=7 -> Lv30
+      const curLvIds = this.atlasPeaks[p].unlockedByLevels || [];
+      const unlocked = this.clearedLevels.has(prevBossId) ||
+        this.clearedLevels.has(prevBossId + 5) ||
+        curLvIds.some((id) => this.clearedLevels.has(id));
+      if (unlocked) list.push(p);
     }
     return list;
   }
@@ -800,11 +804,13 @@ class ClimbingGame {
         }
         if (this.hitRect(pt, this.uiRects.selectLvlBtn)) {
           this.sfx.setPeakTheme(this.getAudioPeakId(curLv.atlasId));
+          this.mapPage = this.currentLevelIdx >= 20 ? 1 : 0;
           this.state = 'level_select';
           return;
         }
         if (this.hitRect(pt, this.uiRects.atlasBtn)) {
           this.sfx.setPeakTheme(this.getAudioPeakId(curLv.atlasId));
+          this.atlasPage = 0;
           this.state = 'atlas';
           return;
         }
@@ -827,7 +833,17 @@ class ClimbingGame {
           this.state = 'title';
           return;
         }
-        for (let i = 0; i < this.levels.length; i++) {
+        if (this.uiRects.mapPage0Btn && this.hitRect(pt, this.uiRects.mapPage0Btn)) {
+          this.mapPage = 0;
+          return;
+        }
+        if (this.uiRects.mapPage1Btn && this.hitRect(pt, this.uiRects.mapPage1Btn)) {
+          this.mapPage = 1;
+          return;
+        }
+        const startIdx = this.mapPage * 20;
+        const endIdx = Math.min(this.levels.length, startIdx + 20);
+        for (let i = startIdx; i < endIdx; i++) {
           if (this.hitRect(pt, this.uiRects['grid_lvl_' + i])) {
             this.startStage(i);
             return;
@@ -841,8 +857,17 @@ class ClimbingGame {
           this.state = 'title';
           return;
         }
+        if (this.uiRects.atlasPage0Btn && this.hitRect(pt, this.uiRects.atlasPage0Btn)) {
+          this.atlasPage = 0;
+          return;
+        }
+        if (this.uiRects.atlasPage1Btn && this.hitRect(pt, this.uiRects.atlasPage1Btn)) {
+          this.atlasPage = 1;
+          return;
+        }
         const visible = this.getVisibleAtlasIndices();
-        for (const i of visible) {
+        const pageItems = visible.slice(this.atlasPage * 4, this.atlasPage * 4 + 4);
+        for (const i of pageItems) {
           if (this.hitRect(pt, this.uiRects['atlas_card_' + i])) {
             this.atlasDetailIdx = i;
             this.sfx.setPeakTheme(this.getAudioPeakId(i));
@@ -1675,25 +1700,42 @@ class ClimbingGame {
     ctx.font = 'bold 19px "PingFang SC", sans-serif';
     ctx.fillText(this.t.selectHeader, W / 2, this.safeTopY + 14);
 
-    // Dynamically lay out all 6 peaks from Bottom (Peak 0: 泰山) -> Top (Peak 5: 珠穆朗玛)
-    const count = this.atlasPeaks.length;
-    const topStart = this.safeTopY + 30;
+    // 2-page switcher for 8 world peaks (40 stages): Page 0 = Lv 1-20, Page 1 = Lv 21-40
+    const tabY = this.safeTopY + 26;
+    const tabW = 162, tabH = 30, tabGap = 12;
+    const tabX0 = (W - (tabW * 2 + tabGap)) / 2;
+    this.uiRects.mapPage0Btn = { x: tabX0, y: tabY, w: tabW, h: tabH };
+    this.uiRects.mapPage1Btn = { x: tabX0 + tabW + tabGap, y: tabY, w: tabW, h: tabH };
+
+    this.drawRoundRect(ctx, tabX0, tabY, tabW, tabH, 10, this.mapPage === 0 ? '#5EB096' : 'rgba(8,23,61,0.75)', this.mapPage === 0 ? '#EAFBF2' : 'rgba(234,251,242,0.3)', 1.2);
+    ctx.fillStyle = this.mapPage === 0 ? '#08173D' : '#EAFBF2';
+    ctx.font = 'bold 12.5px "PingFang SC", sans-serif';
+    ctx.fillText(this.t.mapPage1, tabX0 + tabW / 2, tabY + 20);
+
+    this.drawRoundRect(ctx, tabX0 + tabW + tabGap, tabY, tabW, tabH, 10, this.mapPage === 1 ? '#F2D06B' : 'rgba(8,23,61,0.75)', this.mapPage === 1 ? '#FFF3D1' : 'rgba(234,251,242,0.3)', 1.2);
+    ctx.fillStyle = this.mapPage === 1 ? '#08173D' : '#EAFBF2';
+    ctx.fillText(this.t.mapPage2, tabX0 + tabW + tabGap + tabW / 2, tabY + 20);
+
+    const startCh = this.mapPage * 4;
+    const endCh = Math.min(this.atlasPeaks.length, startCh + 4);
+    const count = endCh - startCh;
+    const topStart = tabY + tabH + 12;
     const botEnd = H - 70;
     const availH = Math.max(320, botEnd - topStart);
-    const gapY = count >= 6 ? 7 : 12;
-    const cardH = Math.min(118, Math.floor((availH - gapY * (count - 1)) / count));
+    const gapY = 12;
+    const cardH = Math.min(124, Math.floor((availH - gapY * (count - 1)) / count));
     const totalStackH = count * cardH + (count - 1) * gapY;
     const stackTop = topStart + Math.floor((availH - totalStackH) / 2);
 
     const nodePositions = [];
-    for (let ch = 0; ch < count; ch++) {
-      const rowFromTop = (count - 1) - ch;
+    for (let localIdx = 0; localIdx < count; localIdx++) {
+      const rowFromTop = (count - 1) - localIdx;
       const cy = stackTop + rowFromTop * (cardH + gapY) + cardH / 2;
-      const cx = (ch % 2 === 0) ? 108 : 282;
+      const cx = (localIdx % 2 === 0) ? 108 : 282;
       nodePositions.push({ cx, cy });
     }
 
-    // Dotted expedition path connecting peaks
+    // Dotted expedition path connecting peaks on this page
     ctx.save();
     ctx.strokeStyle = 'rgba(234, 251, 242, 0.35)';
     ctx.lineWidth = 2;
@@ -1709,21 +1751,21 @@ class ClimbingGame {
     ctx.setLineDash([]);
     ctx.restore();
 
-    // Render each Peak Card + its 5 stage buttons right on the minimalist map!
     const cardW = 344;
     const cellW = 58, gapX = 7;
-    const headerH = cardH < 96 ? 32 : 40;
-    const cellH = Math.max(38, Math.min(50, cardH - headerH - 10));
-    for (let ch = 0; ch < count; ch++) {
+    const headerH = 40;
+    const cellH = Math.max(44, Math.min(54, cardH - headerH - 12));
+    for (let localIdx = 0; localIdx < count; localIdx++) {
+      const ch = startCh + localIdx;
       const atlas = this.atlasPeaks[ch];
-      const pos = nodePositions[ch];
+      const pos = nodePositions[localIdx];
       const cx = (W - cardW) / 2;
       const cy = pos.cy - cardH / 2;
       const frags = this.getAtlasFragmentCount(atlas);
       const isDone = frags >= 5;
 
       this.drawRoundRect(
-        ctx, cx, cy, cardW, cardH, 12,
+        ctx, cx, cy, cardW, cardH, 13,
         'rgba(8, 23, 61, 0.90)',
         isDone ? '#F2D06B' : atlas.palette.sky,
         isDone ? 2 : 1.2
@@ -1733,7 +1775,7 @@ class ClimbingGame {
 
       ctx.textAlign = 'left';
       ctx.fillStyle = isDone ? '#F2D06B' : '#EAFBF2';
-      ctx.font = 'bold 13.5px "PingFang SC", sans-serif';
+      ctx.font = 'bold 14px "PingFang SC", sans-serif';
       ctx.fillText(`${this.L(atlas.shortName)} · ${atlas.elevation}${this.t.meterUnit}`, cx + 34, cy + headerH * 0.66);
 
       ctx.textAlign = 'right';
@@ -1742,7 +1784,7 @@ class ClimbingGame {
       ctx.fillText(`${this.L(atlas.region)} · ${this.t.fragCount(frags)}`, cx + cardW - 12, cy + headerH * 0.64);
 
       const rowStartX = cx + (cardW - (5 * cellW + 4 * gapX)) / 2;
-      const rowY = cy + headerH + 3;
+      const rowY = cy + headerH + 5;
       for (let k = 0; k < 5; k++) {
         const idx = ch * 5 + k;
         const lv = this.levels[idx];
@@ -1758,7 +1800,7 @@ class ClimbingGame {
 
         ctx.textAlign = 'center';
         ctx.fillStyle = cleared ? '#08173D' : '#EAFBF2';
-        ctx.font = 'bold 14px sans-serif';
+        ctx.font = 'bold 14.5px sans-serif';
         ctx.fillText(`${lv.id}`, rx + cellW / 2, rowY + cellH * 0.48);
 
         ctx.font = '9.5px "PingFang SC", sans-serif';
@@ -1858,15 +1900,41 @@ class ClimbingGame {
 
     const visible = this.getVisibleAtlasIndices();
     const hiddenCount = this.atlasPeaks.length - visible.length;
+    const hasSecondPage = visible.length > 4;
+    if (!hasSecondPage) this.atlasPage = 0;
+
+    let startY = this.safeTopY + 56;
+    if (hasSecondPage) {
+      const tabY = this.safeTopY + 54;
+      const tabW = 140, tabH = 28, tabGap = 12;
+      const tabX0 = (W - (tabW * 2 + tabGap)) / 2;
+      this.uiRects.atlasPage0Btn = { x: tabX0, y: tabY, w: tabW, h: tabH };
+      this.uiRects.atlasPage1Btn = { x: tabX0 + tabW + tabGap, y: tabY, w: tabW, h: tabH };
+
+      this.drawRoundRect(ctx, tabX0, tabY, tabW, tabH, 9, this.atlasPage === 0 ? '#5EB096' : 'rgba(8,23,61,0.75)', this.atlasPage === 0 ? '#EAFBF2' : 'rgba(234,251,242,0.3)', 1.1);
+      ctx.fillStyle = this.atlasPage === 0 ? '#08173D' : '#EAFBF2';
+      ctx.font = 'bold 12px "PingFang SC", sans-serif';
+      ctx.fillText(this.t.atlasPage1, tabX0 + tabW / 2, tabY + 18);
+
+      this.drawRoundRect(ctx, tabX0 + tabW + tabGap, tabY, tabW, tabH, 9, this.atlasPage === 1 ? '#F2D06B' : 'rgba(8,23,61,0.75)', this.atlasPage === 1 ? '#FFF3D1' : 'rgba(234,251,242,0.3)', 1.1);
+      ctx.fillStyle = this.atlasPage === 1 ? '#08173D' : '#EAFBF2';
+      ctx.fillText(this.t.atlasPage2, tabX0 + tabW + tabGap + tabW / 2, tabY + 18);
+
+      startY = tabY + tabH + 12;
+    } else {
+      this.uiRects.atlasPage0Btn = null;
+      this.uiRects.atlasPage1Btn = null;
+    }
+
+    const pageItems = visible.slice(this.atlasPage * 4, this.atlasPage * 4 + 4);
     const cardW = 344;
-    const startY = this.safeTopY + 56;
     const bottomReserve = hiddenCount > 0 ? 96 : 74;
     const availH = Math.max(300, H - bottomReserve - startY);
-    const gap = visible.length > 4 ? 10 : 14;
-    const cardH = Math.min(132, Math.floor((availH - gap * (visible.length - 1)) / visible.length));
+    const gap = 14;
+    const cardH = Math.min(132, Math.floor((availH - gap * (Math.max(1, pageItems.length) - 1)) / Math.max(1, pageItems.length)));
 
-    for (let idx = 0; idx < visible.length; idx++) {
-      const i = visible[idx];
+    for (let idx = 0; idx < pageItems.length; idx++) {
+      const i = pageItems[idx];
       const a = this.atlasPeaks[i];
       const cx = (W - cardW) / 2;
       const cy = startY + idx * (cardH + gap);
