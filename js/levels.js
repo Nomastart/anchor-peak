@@ -199,7 +199,7 @@ function buildChapterStages(cfg) {
     stages // [{ name, meters, startLabel, camp1, camp2, summit, role, introCard }]
   } = cfg;
   const tier = ch - 1; // 1..7 for chapters 2..8
-  const baseSweep = 1.44 + tier * 0.042;
+  const baseSweep = (1.44 + tier * 0.042) * 1.30;
   const baseBar = 1.24 + tier * 0.038;
   const moveSpd = 1.48 + tier * 0.055;
   const amp = Math.min(98, 86 + tier * 2);
@@ -345,7 +345,7 @@ const CHAPTER_1_LEVELS = [
   {
     id: 1, atlasId: 0, fragIdx: 0, isBoss: false, introCard: 'basic', waveRole: 'intro',
     name: '山麓初阶', displayMeters: 320, worldHeight: 1180,
-    maxHearts: 3, startPitons: 10, sweepSpeed: 1.15, barSpeed: 0.96, palette: P0, updrafts: [], snow: false,
+    maxHearts: 3, startPitons: 10, sweepSpeed: 1.50, barSpeed: 0.96, palette: P0, updrafts: [], snow: false,
     rocks: [
       { x: 0.50, y: 120, w: 124, h: 46, type: 'camp', label: '红门起点' },
       { x: 0.34, y: 255, w: 100, h: 48, type: 'rock' },
@@ -359,7 +359,7 @@ const CHAPTER_1_LEVELS = [
   {
     id: 2, atlasId: 0, fragIdx: 1, isBoss: false, introCard: 'long_rope', waveRole: 'challenge',
     name: '十八盘断崖', displayMeters: 620, worldHeight: 1790,
-    maxHearts: 3, startPitons: 9, sweepSpeed: 1.44, barSpeed: 1.24, palette: P0, updrafts: [], snow: false,
+    maxHearts: 3, startPitons: 9, sweepSpeed: 1.87, barSpeed: 1.24, palette: P0, updrafts: [], snow: false,
     rocks: [
       { x: 0.50, y: 120, w: 120, h: 46, type: 'camp', label: '云步桥' },
       { x: 0.26, y: 270, w: 90, h: 44, type: 'rock' },
@@ -376,7 +376,7 @@ const CHAPTER_1_LEVELS = [
   {
     id: 3, atlasId: 0, fragIdx: 2, isBoss: false, introCard: 'crack', waveRole: 'peak',
     name: '裂石青崖', displayMeters: 960, worldHeight: 2000,
-    maxHearts: 3, startPitons: 9, sweepSpeed: 1.50, barSpeed: 1.30, palette: P0, updrafts: [], snow: false,
+    maxHearts: 3, startPitons: 9, sweepSpeed: 1.95, barSpeed: 1.30, palette: P0, updrafts: [], snow: false,
     rocks: [
       { x: 0.50, y: 120, w: 118, h: 46, type: 'camp', label: '松风谷' },
       { x: 0.72, y: 275, w: 88, h: 44, type: 'rock' },
@@ -394,7 +394,7 @@ const CHAPTER_1_LEVELS = [
   {
     id: 4, atlasId: 0, fragIdx: 3, isBoss: false, introCard: null, waveRole: 'breather',
     name: '迎客松道', displayMeters: 1240, worldHeight: 1920,
-    maxHearts: 3, startPitons: 10, sweepSpeed: 1.40, barSpeed: 1.20, palette: P0, updrafts: [], snow: false,
+    maxHearts: 3, startPitons: 10, sweepSpeed: 1.82, barSpeed: 1.20, palette: P0, updrafts: [], snow: false,
     rocks: [
       { x: 0.50, y: 120, w: 120, h: 46, type: 'camp', label: '天街起点' },
       { x: 0.28, y: 270, w: 70, h: 38, type: 'small' },
@@ -412,7 +412,7 @@ const CHAPTER_1_LEVELS = [
   {
     id: 5, atlasId: 0, fragIdx: 4, isBoss: true, introCard: 'moving', waveRole: 'boss',
     name: '巅峰 · 玉皇顶', displayMeters: 1545, worldHeight: 2640,
-    maxHearts: 3, startPitons: 11, sweepSpeed: 1.54, barSpeed: 1.34, palette: P0, updrafts: [], snow: false,
+    maxHearts: 3, startPitons: 11, sweepSpeed: 2.00, barSpeed: 1.34, palette: P0, updrafts: [], snow: false,
     rocks: [
       { x: 0.50, y: 120, w: 122, h: 46, type: 'camp', label: '东岳大本营' },
       { x: 0.26, y: 280, w: 88, h: 44, type: 'rock' },

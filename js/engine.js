@@ -8,7 +8,7 @@
 
 const LOGICAL_W = 390;
 const SWEEP_MAX_ANGLE = 1.28;
-const ROPE_SHOOT_SPEED = 1180;
+const ROPE_SHOOT_SPEED = 1360;
 const CRACK_LIMIT = 4.0; // generous 4.0s countdown once a rock starts crumbling!
 const ENABLE_REWARDED_ADS = false; // 开通流量主并接入广告单元 ID 后改为 true 即可一键恢复激励按钮
 const RECOMMEND_OPENLINK = 'TWFRCqV5WeM2AkMXhKwJ03MhfPOieJfAsvXKUbWvQFQtLyyA5etMPabBehga950uzfZcH3Vi3QeEh41xRGEVFw';
