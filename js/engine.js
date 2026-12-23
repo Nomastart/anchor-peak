@@ -11,6 +11,7 @@ const SWEEP_MAX_ANGLE = 1.28;
 const ROPE_SHOOT_SPEED = 1180;
 const CRACK_LIMIT = 4.0; // generous 4.0s countdown once a rock starts crumbling!
 const ENABLE_REWARDED_ADS = false; // 开通流量主并接入广告单元 ID 后改为 true 即可一键恢复激励按钮
+const RECOMMEND_OPENLINK = 'TWFRCqV5WeM2AkMXhKwJ03MhfPOieJfAsvXKUbWvQFQtLyyA5etMPabBehga950uzfZcH3Vi3QeEh41xRGEVFw';
 
 const STRINGS = {
     appTitle: '一钉登顶',
@@ -67,6 +68,9 @@ const STRINGS = {
     hiddenPeaksHint: (n) => `· 尚有 ${n} 座神秘高峰待通关解锁 ·`,
     toastSharePreview: '请在微信客户端内转发给好友',
     toastPosterFail: '请在微信客户端内分享图鉴海报',
+    recommendBtn: '推荐',
+    toastRecommendUnsupported: '当前微信版本暂不支持推荐组件',
+    toastRecommendThanks: '感谢你的推荐与支持！',
     gotItBtn: '我知道了，开始攀登',
     toastMissRope: '未钩中岩块，消耗 1 颗岩钉',
     toastPerfect: (c) => `完美一跃 · 连击 ×${c}`,
@@ -167,6 +171,7 @@ class ClimbingGame {
     this.bindInput();
     this.setupWeChatShare();
     this.setupGameClubButton();
+    this.setupRecommendComponent();
 
     this.lastTs = Date.now();
     this.loop = this.loop.bind(this);
@@ -301,6 +306,71 @@ class ClimbingGame {
       if (shouldShow) this.gameClubBtn.show();
       else this.gameClubBtn.hide();
     } catch (e) {}
+  }
+
+  // Official WeChat Game Recommend component (wx.createPageManager) — preload on startup & trigger at highlight moments
+  setupRecommendComponent() {
+    this.recommendPageManager = null;
+    this.recommendLoaded = false;
+    this.recommendPromptedThisSession = false;
+    this.hasRecommended = false;
+    try {
+      const saved = wx.getStorageSync && wx.getStorageSync('cliff_climber_recommended_v1');
+      if (saved === true || saved === '1' || saved === 'true') this.hasRecommended = true;
+    } catch (e) {}
+
+    this.loadRecommend();
+  }
+
+  async loadRecommend() {
+    try {
+      if (typeof wx === 'undefined' || typeof wx.createPageManager !== 'function') return false;
+      this.recommendPageManager = wx.createPageManager();
+      if (typeof this.recommendPageManager.on === 'function') {
+        this.recommendPageManager.on('show', () => {
+          this.trackEvent('recommend_show', { level: this.level ? this.level.id : 0 });
+        });
+        this.recommendPageManager.on('destroy', (res) => {
+          const ok = !!(res && res.isRecommended);
+          this.trackEvent('recommend_destroy', { recommended: ok ? 1 : 0 });
+          if (ok) {
+            this.hasRecommended = true;
+            try { if (wx.setStorageSync) wx.setStorageSync('cliff_climber_recommended_v1', '1'); } catch (e) {}
+            this.addToast(this.t.toastRecommendThanks, LOGICAL_W / 2, this.logicalH * 0.24);
+          }
+          this.recommendPageManager = null;
+          this.recommendLoaded = false;
+        });
+        this.recommendPageManager.on('error', () => {
+          this.recommendLoaded = false;
+        });
+      }
+      await this.recommendPageManager.load({ openlink: RECOMMEND_OPENLINK });
+      this.recommendLoaded = true;
+      return true;
+    } catch (e) {
+      this.recommendLoaded = false;
+      return false;
+    }
+  }
+
+  async showRecommend(isManual) {
+    try {
+      if (typeof wx === 'undefined' || typeof wx.createPageManager !== 'function') {
+        if (isManual) this.addToast(this.t.toastRecommendUnsupported, LOGICAL_W / 2, this.logicalH * 0.24);
+        return;
+      }
+      if (!this.recommendPageManager || !this.recommendLoaded) {
+        const ready = await this.loadRecommend();
+        if (!ready || !this.recommendPageManager) {
+          if (isManual) this.addToast(this.t.toastRecommendUnsupported, LOGICAL_W / 2, this.logicalH * 0.24);
+          return;
+        }
+      }
+      await this.recommendPageManager.show({ openlink: RECOMMEND_OPENLINK });
+    } catch (e) {
+      if (isManual) this.addToast(this.t.toastRecommendUnsupported, LOGICAL_W / 2, this.logicalH * 0.24);
+    }
   }
 
   // Active in-game share button ("分享给好友")
@@ -708,6 +778,10 @@ class ClimbingGame {
         const curLv = this.levels[this.currentLevelIdx];
         if (this.hitRect(pt, this.uiRects.muteBtn)) {
           this.sfx.toggleMute();
+          return;
+        }
+        if (this.hitRect(pt, this.uiRects.recommendBtn)) {
+          this.showRecommend(true);
           return;
         }
         if (this.hitRect(pt, this.uiRects.startBtn)) {
@@ -1339,6 +1413,12 @@ class ClimbingGame {
           this.state = 'victory';
           this.sfx.playVictory();
           this.spawnSparks(landedRock.x, landedRock.y + 45, 36);
+          if (this.justCompletedAtlas && !this.hasRecommended && !this.recommendPromptedThisSession) {
+            this.recommendPromptedThisSession = true;
+            setTimeout(() => {
+              if (this.state === 'victory') this.showRecommend(false);
+            }, 900);
+          }
         } else if (landedRock.type === 'camp' && !landedRock.campUsed) {
           landedRock.campUsed = true;
           this.lastCamp = landedRock;
@@ -1442,6 +1522,13 @@ class ClimbingGame {
     ctx.fillStyle = this.sfx.muted ? 'rgba(234, 251, 242, 0.45)' : '#EAFBF2';
     ctx.font = '15px sans-serif';
     ctx.fillText(this.sfx.muted ? '×' : '♪', 34, this.safeTopY + 21);
+
+    // Fixed homepage entry for WeChat Official Recommend Component (right next to Game Club button)
+    this.uiRects.recommendBtn = { x: 142, y: this.safeTopY, w: 54, h: 32 };
+    this.drawRoundRect(ctx, 142, this.safeTopY, 54, 32, 9, 'rgba(8, 23, 61, 0.78)', 'rgba(234, 251, 242, 0.45)', 1.1);
+    ctx.fillStyle = '#EAFBF2';
+    ctx.font = 'bold 12px "PingFang SC", sans-serif';
+    ctx.fillText(this.t.recommendBtn, 169, this.safeTopY + 20);
 
     // Stage Selector Card
     const lv = this.levels[this.currentLevelIdx];
